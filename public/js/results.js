@@ -262,41 +262,59 @@
     );
   }
 
-  // ملخص تنفيذي مختصر: سطران وأول ثلاثة إجراءات
-  function shortSummary(r) {
-    const c = counts(r.findings);
-    const overall = overallOf(r);
-    const urgent = c.critical + c.high;
-    const cs = r.category_scores || {};
-    const worst = CATS.filter((k) => cs[k] && cs[k].score != null).sort((a, b) => cs[a].score - cs[b].score)[0];
-    return [
-      overall == null ? t('s2.no_score') : t('s2.score', overall, verdict(overall)),
-      t('s2.issues', r.findings.length, urgent) + (worst ? ' ' + t('s2.focus', catLabel(worst), cs[worst].score) : ''),
-    ];
-  }
-
   function tabSummary(r) {
-    const actions = (r.priorities || []).map((i) => r.findings[i]).filter(Boolean).slice(0, 3);
-    const [line1, line2] = shortSummary(r);
+    const c = counts(r.findings);
+    const total = r.findings.length || 1;
+    const byCat = {};
+    for (const f of r.findings) {
+      const k = catOf(f);
+      byCat[k] = (byCat[k] || 0) + 1;
+    }
+    const top = (r.priorities || []).map((i) => r.findings[i]).filter(Boolean).slice(0, 5);
     return h('div', { class: 'tab-panel' },
-      h('section', { class: 'card exec' },
-        h('h2', {}, t('s.title')),
-        h('p', { class: 'exec-lead' }, line1),
-        h('p', { class: 'exec-sub' }, line2),
-        actions.length
-          ? [
-              h('h3', { class: 'exec-h' }, t('s2.start')),
-              h('ol', { class: 'exec-actions' },
-                actions.map((f) =>
-                  h('li', { class: `row-${f.severity}` },
-                    h('div', { class: 'ea-head' }, h('strong', { dir: 'auto' }, bd(f.title || f.impact)), h('span', { class: `badge sev-${f.severity}` }, sevLabel(f.severity))),
-                    f.recommendation ? h('p', { dir: 'auto' }, bd(f.recommendation)) : null,
-                  ),
+      h('div', { class: 'summary-grid' },
+        h('section', { class: 'card' },
+          h('h2', {}, t('s.title')),
+          h('p', { class: 'summary-text', dir: 'auto' }, bd(r.meta.executive_summary || '')),
+          r.meta.success_condition
+            ? h('p', { class: 'muted small', dir: 'auto' }, `${t('s.condition')}: `, bd(r.meta.success_condition),
+                r.meta.success_condition_basis ? [h('br'), `${t('s.basis')}: `, bd(r.meta.success_condition_basis)] : null)
+            : null,
+          r.meta.scoring && r.meta.scoring.method ? h('p', { class: 'muted small', dir: 'auto' }, bd(r.meta.scoring.method)) : null,
+        ),
+        h('section', { class: 'card' },
+          h('h2', {}, t('s.dist')),
+          h('div', { class: 'dist' },
+            ring(overallOf(r), 'lg'),
+            h('div', { class: 'dist-bars' },
+              SEVS.map((s) =>
+                h('div', { class: 'dist-row' },
+                  h('span', { class: 'dist-label' }, sevLabel(s)),
+                  h('div', { class: 'meter thin' }, h('span', { class: `fill-${s}`, style: `width:${(c[s] / total) * 100}%` })),
+                  h('strong', {}, String(c[s])),
                 ),
               ),
-              h('button', { type: 'button', class: 'btn ghost small-btn', onclick: () => switchTab('priorities') }, t('s.view_all'), ic('arrow', 'flip')),
-            ]
-          : h('p', { class: 'empty' }, r.meta.analysis_mode === 'rules' ? t('f.empty_rules') : t('f.empty')),
+            ),
+          ),
+          h('h3', {}, t('s.criteria')),
+          h('div', { class: 'crit-bars' },
+            CATS.filter((k) => byCat[k]).map((k) =>
+              h('div', { class: 'dist-row' },
+                h('span', { class: 'dist-label' }, catLabel(k)),
+                h('div', { class: 'meter thin' }, h('span', { style: `width:${(byCat[k] / Math.max(...Object.values(byCat))) * 100}%` })),
+                h('strong', {}, String(byCat[k])),
+              ),
+            ),
+          ),
+        ),
+      ),
+      metricsPanel(r),
+      h('section', { class: 'card' },
+        h('div', { class: 'card-head' },
+          h('h2', {}, t('p.top10')),
+          top.length ? h('button', { type: 'button', class: 'btn ghost small-btn', onclick: () => switchTab('priorities') }, t('s.view_all'), ic('arrow', 'flip')) : null,
+        ),
+        top.length ? priorityTable(top) : h('p', { class: 'empty' }, r.meta.analysis_mode === 'rules' ? t('f.empty_rules') : t('f.empty')),
       ),
     );
   }
@@ -501,7 +519,6 @@
       sec.append(grid);
     }
     return h('div', { class: 'tab-panel' },
-      metricsPanel(r),
       sec,
       h('details', { class: 'card raw' }, h('summary', {}, t('raw.title')), h('pre', { dir: 'ltr' }, JSON.stringify({ ...r, collected_evidence: undefined }, null, 2))),
     );
