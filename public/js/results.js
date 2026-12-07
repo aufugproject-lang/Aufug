@@ -150,26 +150,29 @@
     );
   }
 
-  // درجة كل معيار من 100، أو "غير مُقيّمة" إن لم يتوفر دليل
+  // درجات المحاور في بطاقة واحدة: اسم المحور، شريط، والنسبة
   function renderCategoryScores(r) {
     const cs = r.category_scores;
     if (!cs) return null;
-    return h('section', { class: 'cat-scores', 'aria-label': t('cats.title') },
-      CATS.map((c) => {
-        const x = cs[c] || {};
-        const sc = x.score;
-        return h('button', {
-          type: 'button',
-          class: `cat-score tone-${tone(sc)}`,
-          onclick: () => {
-            filters.cat = c;
-            switchTab('findings');
+    return h('section', { class: 'cat-panel', 'aria-label': t('cats.title') },
+      h('h2', { class: 'cat-panel-title' }, t('cats.title')),
+      h('div', { class: 'cat-bars' },
+        CATS.map((c) => {
+          const sc = (cs[c] || {}).score;
+          return h('button', {
+            type: 'button',
+            class: `cat-bar tone-${tone(sc)}`,
+            onclick: () => {
+              filters.cat = c;
+              switchTab('findings');
+            },
           },
-        },
-          h('span', { class: 'cat-name' }, catLabel(c)),
-          h('span', { class: 'cat-val', dir: 'ltr' }, sc == null ? t('cats.na') : [String(sc), h('small', {}, '%')]),
-        );
-      }),
+            h('span', { class: 'cb-name' }, catLabel(c)),
+            h('div', { class: 'cb-track' }, h('span', { style: `width:${sc == null ? 0 : sc}%` })),
+            h('span', { class: 'cb-val', dir: 'ltr' }, sc == null ? t('cats.na') : `${sc}%`),
+          );
+        }),
+      ),
     );
   }
 

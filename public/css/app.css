@@ -640,3 +640,24 @@ table.findings td:nth-child(5) { min-width: 240px; }
 
 /* عدادات الشدة بلا صناديق داخلية */
 .sev-stat { background: none; border: 0; padding: 4px 8px; }
+
+/* درجات المحاور: بطاقة واحدة بأشرطة */
+.cat-panel { margin: 14px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 24px 12px; }
+.cat-panel-title { font-size: 1rem; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+.cat-bars { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+.cat-bar { font: inherit; color: var(--text); background: none; border: 0; border-radius: 10px; cursor: pointer; display: grid; grid-template-columns: 150px 1fr 82px; align-items: center; gap: 16px; padding: 10px 8px; text-align: start; }
+.cat-bar:hover { background: var(--bg-2); }
+.cb-name { font-size: 0.95rem; }
+.cb-track { height: 10px; border-radius: 99px; background: var(--bg-2); overflow: hidden; }
+.cb-track span { display: block; height: 100%; border-radius: 99px; background: var(--muted); }
+.cat-bar.tone-good .cb-track span { background: var(--ok); }
+.cat-bar.tone-mid .cb-track span { background: var(--medium); }
+.cat-bar.tone-bad .cb-track span { background: var(--high); }
+.cb-val { font-size: 1.15rem; font-weight: 700; text-align: end; }
+.cat-bar.tone-good .cb-val { color: var(--ok); }
+.cat-bar.tone-mid .cb-val { color: var(--medium); }
+.cat-bar.tone-bad .cb-val { color: var(--high); }
+.cat-bar.tone-none .cb-val { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+[dir='rtl'] .cb-val { text-align: left; }
+@media (max-width: 900px) { .cat-bars { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .cat-bar { grid-template-columns: 110px 1fr 64px; gap: 10px; } }
