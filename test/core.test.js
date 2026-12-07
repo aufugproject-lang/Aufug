@@ -140,3 +140,27 @@ test('القواعد: الرحلة والتدقيق يُنتجان ملاحظا�
   assert.equal(findings.find((f) => f.rule === 'server_error').severity, 'critical');
   for (const c of ['accessibility', 'performance', 'data_visualization', 'responsive', 'security_privacy', 'seo_content']) assert.ok(assessed.has(c), c);
 });
+
+import { computeDimensions, dimensionsOf } from '../server/dimensions.js';
+
+test('business dimensions: mapping and journey signals', () => {
+  const sec = { category: 'security_privacy', severity: 'high', confidence: 'high', step: 0, title: 'x', impact: 'y' };
+  assert.equal(dimensionsOf(sec)[0][0], 'trust');
+  const blocker = { category: 'usability', severity: 'critical', confidence: 'high', step: 3, title: 'cannot finish', impact: '' };
+  assert.equal(dimensionsOf(blocker)[0][0], 'task_success');
+  const modelTagged = { category: 'usability', severity: 'low', confidence: 'high', dimensions: ['business'], title: '', impact: '' };
+  assert.equal(dimensionsOf(modelTagged)[0][0], 'business');
+
+  const clean = computeDimensions([], { completed: true });
+  assert.equal(clean.overall, 100);
+  assert.equal(clean.satisfaction, 100);
+
+  const stopped = computeDimensions([], { completed: false, stoppedAt: 4 });
+  assert.ok(stopped.dimensions.task_success.score <= 40);
+  assert.ok(stopped.dimensions.journey.score < 100);
+
+  const untracked = computeDimensions([], { completed: true, missingEvents: 2 });
+  assert.equal(untracked.dimensions.business.score, 90);
+
+  assert.equal(computeDimensions([], { assessed: false }).overall, null);
+});
