@@ -598,3 +598,42 @@ table.findings td:nth-child(5) { min-width: 240px; }
   .cl-list li { flex-direction: column; }
   .cl-tool { white-space: normal; }
 }
+
+/* الصف العلوي: بطاقتان — الدرجة الكلية وإجمالي الملاحظات */
+.kpis.kpis-2 { grid-template-columns: minmax(280px, 1fr) 1.6fr; }
+.kpi-score { padding: 20px 24px; gap: 22px; }
+.kpi-score .ring-md { width: 104px; height: 104px; }
+.kpi-score .kpi-value { font-size: 2.3rem; }
+.kpi-verdict { font-size: 1rem; font-weight: 700; }
+.kpi-verdict.tone-good { color: var(--ok); }
+.kpi-verdict.tone-mid { color: var(--medium); }
+.kpi-verdict.tone-bad { color: var(--high); }
+.kpi-total { flex-direction: row; align-items: center; gap: 24px; padding: 20px 24px; }
+.kpi-total-head { display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.kpi-total .kpi-value { font-size: 2.3rem; }
+.sev-stats { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.sev-stat { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sev-stat strong { font-size: 1.6rem; line-height: 1.2; }
+.sev-stat span { font-size: 0.82rem; }
+.sev-stat.sev-critical strong, .sev-stat.sev-critical span { color: var(--critical); }
+.sev-stat.sev-high strong, .sev-stat.sev-high span { color: var(--high); }
+.sev-stat.sev-medium strong, .sev-stat.sev-medium span { color: var(--medium); }
+.sev-stat.sev-low strong, .sev-stat.sev-low span { color: var(--low); }
+
+/* بطاقات المحاور: الاسم والنسبة فقط */
+.cat-score { gap: 8px; padding: 16px 16px 14px; }
+.cat-name { font-size: 0.9rem; color: var(--text); min-height: 2.6em; }
+.cat-val { font-size: 2rem; line-height: 1.1; }
+.cat-val small { font-size: 1.1rem; font-weight: 600; margin-inline-start: 1px; }
+[dir='rtl'] .cat-val { text-align: right; }
+
+@media (max-width: 900px) {
+  .kpis.kpis-2 { grid-template-columns: 1fr; }
+  .kpi-total { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 520px) {
+  .sev-stats { grid-template-columns: repeat(2, 1fr); }
+}
+.kpi-score .ring-md { width: 112px; height: 112px; }
+.kpi-score .ring-label strong { font-size: 1.9rem; }
+.kpi-score .kpi-verdict { font-size: 1.6rem; line-height: 1.3; margin-top: 2px; }

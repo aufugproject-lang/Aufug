@@ -123,38 +123,29 @@
     ];
   }
 
+  // وصف الدرجة الكلية: ممتاز 90+، جيد 75+، يحتاج تحسين 50+، ضعيف دون ذلك
+  const verdict = (sc) => (sc == null ? '' : t(sc >= 90 ? 'v.excellent' : sc >= 75 ? 'v.good' : sc >= 50 ? 'v.fair' : 'v.poor'));
+
+  // الصف العلوي: الدرجة الكلية وإجمالي الملاحظات فقط
   function renderKpis(r) {
     const c = counts(r.findings);
-    const comp = completion(r);
     const overall = overallOf(r);
-    const miss = r.missing_analytics_events.length;
-    const compSub =
-      r.stopped_at_step != null ? t('c.stopped', r.stopped_at_step) : r.completed === true ? t('c.all_ok') : !r.meta.success_condition ? t('c.no_condition') : '';
-    return h('section', { class: 'kpis' },
+    return h('section', { class: 'kpis kpis-2' },
       h('div', { class: 'kpi kpi-score' },
         ring(overall),
         h('div', {},
           h('span', { class: 'kpi-label' }, t('k.overall')),
-          h('div', { class: 'kpi-value', dir: 'ltr' }, overall == null ? '—' : String(overall), h('small', {}, ' / 100')),
-          h('div', { class: 'kpi-sub' }, r.meta.scoring && r.meta.scoring.counted_findings != null ? t('k.scored_from', r.meta.scoring.counted_findings) : ''),
+          h('div', { class: `kpi-verdict tone-${tone(overall)}` }, overall == null ? '—' : verdict(overall)),
         ),
       ),
-      h('div', { class: `kpi kpi-${comp.cls}` },
-        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label' }, t('k.completion')), ic('flag', 'kpi-ic')),
-        h('div', { class: 'kpi-value' }, comp.text),
-        h('div', { class: 'kpi-sub' }, compSub),
-      ),
-      h('div', { class: 'kpi' },
-        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label' }, t('k.total')), ic('file', 'kpi-ic')),
-        h('div', { class: 'kpi-value' }, String(r.findings.length)),
-        h('div', { class: 'kpi-sub sev-inline' },
-          SEVS.map((s, i) => [i ? ' · ' : '', h('span', { class: `sev-${s}` }, `${sevLabel(s)} ${c[s]}`)]),
+      h('div', { class: 'kpi kpi-total' },
+        h('div', { class: 'kpi-total-head' },
+          h('span', { class: 'kpi-label' }, t('k.total')),
+          h('div', { class: 'kpi-value' }, String(r.findings.length)),
         ),
-      ),
-      h('div', { class: 'kpi' },
-        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label' }, t('k.missing')), ic('chart', 'kpi-ic')),
-        h('div', { class: 'kpi-value' }, String(miss)),
-        h('div', { class: 'kpi-sub' }, t('k.events_sub', miss)),
+        h('div', { class: 'sev-stats' },
+          SEVS.map((s) => h('div', { class: `sev-stat sev-${s}` }, h('strong', {}, String(c[s])), h('span', {}, sevLabel(s)))),
+        ),
       ),
     );
   }
@@ -176,9 +167,7 @@
           },
         },
           h('span', { class: 'cat-name' }, catLabel(c)),
-          h('span', { class: 'cat-val' }, sc == null ? t('cats.na') : String(sc)),
-          h('div', { class: 'meter thin' }, h('span', { style: `width:${sc == null ? 0 : sc}%` })),
-          h('span', { class: 'cat-std' }, sc == null ? t('cats.na_hint') : x.standard || ''),
+          h('span', { class: 'cat-val', dir: 'ltr' }, sc == null ? t('cats.na') : [String(sc), h('small', {}, '%')]),
         );
       }),
     );
