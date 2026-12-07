@@ -56,6 +56,7 @@ const LABELS = {
     findings: '2. النتائج حسب الفئة',
     cols: ['المشكلة', 'المعيار المخالَف', 'المكان', 'الشدة', 'الإصلاح المقترح'],
     evidence: 'الدليل',
+    impactLbl: 'الأثر',
     effort: 'الجهد',
     sourceLbl: 'المصدر',
     noCatFindings: 'لا توجد ملاحظات في هذه الفئة.',
@@ -113,6 +114,7 @@ const LABELS = {
     findings: '2. Findings by category',
     cols: ['Issue', 'Standard / criterion violated', 'Where it occurs', 'Severity', 'Recommended fix'],
     evidence: 'Evidence',
+    impactLbl: 'Impact',
     effort: 'Effort',
     sourceLbl: 'Source',
     noCatFindings: 'No findings in this category.',
@@ -237,34 +239,29 @@ export function renderReport(r) {
   <p class="small muted">${L.conditions}: <span class="ltr">${esc(m.conditions)}</span></p>`
     : '';
 
-  const issueRows = (list) =>
-    list
-      .map(
-        (f) => `<tr class="row-${esc(f.severity)}">
-      <td><strong>${bidi(f.title || f.impact || f.evidence)}</strong>
-        <div class="small muted">${L.evidence}: ${bidi(f.evidence)}</div>
-        ${f.impact && f.title ? `<div class="small">${bidi(f.impact)}</div>` : ''}
-        <div class="small muted">${L.sourceLbl}: <span class="ltr">${esc(f.evidence_source)}</span></div></td>
-      <td class="std">${esc(f.standard || '—')}</td>
-      <td class="where">${f.where ? `<span class="ltr">${esc(f.where)}</span>` : bidi(stepLabel(f.step))}</td>
-      <td>${sevBadge(f.severity)}<div class="small muted">${L.effort}: ${esc(L.eff[f.effort || 'medium'])}</div></td>
-      <td>${bidi(f.recommendation)}${f.code ? `<pre class="code">${esc(f.code)}</pre>` : ''}</td>
-    </tr>`,
-      )
-      .join('');
+  // كل ملاحظة بطاقة كاملة العرض لا تنقسم بين صفحتين
+  const findingCard = (f) => `<div class="fcard sevb-${esc(f.severity)}">
+      <div class="fc-head">
+        <div class="fc-title">${bidi(f.title || f.impact || f.evidence)}</div>
+        <div class="fc-meta">${sevBadge(f.severity)}<span class="small muted">${L.effort}: ${esc(L.eff[f.effort || 'medium'])}</span></div>
+      </div>
+      <table class="fc-kv">
+        <tr><th>${L.evidence}</th><td>${bidi(f.evidence)}</td></tr>
+        ${f.impact && f.title ? `<tr><th>${L.impactLbl}</th><td>${bidi(f.impact)}</td></tr>` : ''}
+        <tr><th>${L.cols[1]}</th><td class="std">${esc(f.standard || '—')}</td></tr>
+        <tr><th>${L.cols[2]}</th><td>${f.where ? `<span class="ltr">${esc(f.where)}</span>` : bidi(stepLabel(f.step))}</td></tr>
+        <tr class="fix"><th>${L.cols[4]}</th><td>${bidi(f.recommendation)}${f.code ? `<pre class="code">${esc(f.code)}</pre>` : ''}</td></tr>
+        <tr><th>${L.sourceLbl}</th><td class="small muted"><span class="ltr">${esc(f.evidence_source)}</span></td></tr>
+      </table>
+    </div>`;
 
   const catSections = CATEGORIES.map((k) => {
     const x = cs[k] || {};
     const list = r.findings.filter((f) => catOf(f) === k);
     const head = `<h3 class="cat-head">${esc(CL[k])} <span dir="ltr" class="score score-${scoreTone(x.score)}">${x.score == null ? L.notAssessed : `${x.score} / 100`}</span></h3>
       ${x.standard ? `<p class="small muted std-line">${esc(x.standard)}</p>` : ''}`;
-    if (!list.length) return `<div class="cat-block">${head}<p class="muted">${x.score == null ? L.catNotAssessed : L.noCatFindings}</p></div>`;
-    return `<div class="cat-block">${head}
-      <table class="data findings">
-        <colgroup><col style="width:52mm"><col style="width:30mm"><col style="width:24mm"><col style="width:18mm"><col></colgroup>
-        <thead><tr>${L.cols.map((x2) => `<th>${x2}</th>`).join('')}</tr></thead>
-        <tbody>${issueRows(list)}</tbody>
-      </table></div>`;
+    if (!list.length) return `<div class="cat-block"><div class="cat-top">${head}</div><p class="muted">${x.score == null ? L.catNotAssessed : L.noCatFindings}</p></div>`;
+    return `<div class="cat-block"><div class="cat-top">${head}</div>${list.map(findingCard).join('')}</div>`;
   }).join('');
 
   const top = (r.priorities || []).map((i) => r.findings[i]).filter(Boolean);
@@ -323,9 +320,9 @@ export function renderReport(r) {
   ${
     top.length
       ? `<table class="data">
-    <colgroup><col style="width:7mm"><col><col style="width:28mm"><col style="width:17mm"><col style="width:18mm"><col style="width:44mm"></colgroup>
-    <thead><tr>${L.topCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
-    <tbody>${top.map((f, i) => `<tr class="row-${esc(f.severity)}"><td>${i + 1}</td><td>${bidi(f.title || f.impact)}</td><td>${esc(CL[catOf(f)])}</td><td>${sevBadge(f.severity)}</td><td>${esc(L.eff[f.effort || 'medium'])}</td><td class="std">${esc(f.standard || '')}</td></tr>`).join('')}</tbody>
+    <colgroup><col style="width:8mm"><col><col style="width:32mm"><col style="width:20mm"><col style="width:22mm"></colgroup>
+    <thead><tr>${L.topCols.slice(0, 5).map((x) => `<th>${x}</th>`).join('')}</tr></thead>
+    <tbody>${top.map((f, i) => `<tr class="row-${esc(f.severity)}"><td>${i + 1}</td><td><strong>${bidi(f.title || f.impact)}</strong>${f.standard ? `<div class="std">${esc(f.standard)}</div>` : ''}</td><td>${esc(CL[catOf(f)])}</td><td>${sevBadge(f.severity)}</td><td>${esc(L.eff[f.effort || 'medium'])}</td></tr>`).join('')}</tbody>
   </table>`
       : `<p class="muted">${L.none}</p>`
   }
@@ -335,10 +332,12 @@ export function renderReport(r) {
   <h2>${L.quick}</h2>
   ${
     quick.length
-      ? `<ol class="quick">${quick
-          .map((f) => `<li><strong>${bidi(f.title || f.impact)}</strong> ${sevBadge(f.severity)} <span class="small muted">· ${esc(CL[catOf(f)])} · <span class="ltr">${esc(f.standard || '')}</span></span>
-            <div>${bidi(f.recommendation)}</div>${f.code ? `<pre class="code">${esc(f.code)}</pre>` : ''}</li>`)
-          .join('')}</ol>`
+      ? quick
+          .map((f, i) => `<div class="qcard"><div class="q-num">${i + 1}</div><div class="q-body">
+            <div class="fc-title">${bidi(f.title || f.impact)} ${sevBadge(f.severity)}</div>
+            <div class="small muted">${esc(CL[catOf(f)])}${f.standard ? ` · <span class="ltr">${esc(f.standard)}</span>` : ''}</div>
+            <div class="q-fix">${bidi(f.recommendation)}</div>${f.code ? `<pre class="code">${esc(f.code)}</pre>` : ''}</div></div>`)
+          .join('')
       : `<p class="muted">${L.none}</p>`
   }
 </section>

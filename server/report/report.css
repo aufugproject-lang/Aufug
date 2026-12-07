@@ -178,3 +178,41 @@ ol.quick { margin: 0; padding-inline-start: 6mm; }
 ol.quick li { margin-bottom: 3.5mm; break-inside: avoid; }
 .box { display: inline-block; width: 2.6mm; height: 2.6mm; border: 0.7pt solid #5B6787; border-radius: 0.5mm; vertical-align: -0.3mm; margin-inline-end: 1mm; }
 .code-cell { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.5pt; }
+
+/* ===== بطاقات الملاحظات: كل ملاحظة كاملة في صفحة واحدة ===== */
+.cat-top { break-inside: avoid; break-after: avoid; page-break-after: avoid; }
+.fcard {
+  display: block;
+  border: 0.6pt solid #DCE4F2;
+  border-inline-start: 2.5pt solid #8592AE;
+  border-radius: 2mm;
+  padding: 3mm 4mm 2mm;
+  margin: 0 0 3.5mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.fcard.sevb-critical { border-inline-start-color: #8E1B1B; }
+.fcard.sevb-high { border-inline-start-color: #B42318; }
+.fcard.sevb-medium { border-inline-start-color: #C2410C; }
+.fcard.sevb-low { border-inline-start-color: #0F8F94; }
+.fc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; margin-bottom: 2mm; }
+.fc-title { font-weight: 700; font-size: 10.5pt; line-height: 1.5; }
+.fc-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5mm; white-space: nowrap; font-size: 9pt; }
+table.fc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt; }
+table.fc-kv th { width: 30mm; text-align: start; vertical-align: top; font-weight: 700; color: #1E3A8A; padding: 1.4mm 0; padding-inline-end: 3mm; }
+table.fc-kv td { vertical-align: top; padding: 1.4mm 0; overflow-wrap: anywhere; }
+table.fc-kv tr + tr th, table.fc-kv tr + tr td { border-top: 0.4pt solid #EEF3FB; }
+table.fc-kv tr.fix td, table.fc-kv tr.fix th { background: #EEFAFA; }
+table.fc-kv tr.fix th { padding-inline-start: 2mm; }
+table.fc-kv td.std { font-size: 8.4pt; }
+
+/* الإصلاحات السريعة */
+.qcard { display: flex; gap: 3mm; align-items: flex-start; border-bottom: 0.4pt solid #DCE4F2; padding: 2.5mm 0 3mm; break-inside: avoid; page-break-inside: avoid; }
+.q-num { flex: none; width: 7mm; height: 7mm; border-radius: 50%; background: #1E3A8A; color: #fff; font-weight: 700; font-size: 9pt; display: flex; align-items: center; justify-content: center; }
+.q-body { flex: 1; min-width: 0; }
+.q-fix { margin-top: 1mm; }
+
+/* عناوين الأقسام لا تبقى وحيدة أسفل الصفحة، والجداول لا تقطع الصفوف */
+h2, h3, .cat-head { break-after: avoid; page-break-after: avoid; }
+table.data tr, table.data td { break-inside: avoid; page-break-inside: avoid; }
+p, li { orphans: 3; widows: 3; }
