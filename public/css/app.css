@@ -685,3 +685,7 @@ table.findings td:nth-child(5) { min-width: 240px; }
   .ov-score .ring-lg { width: 110px; height: 110px; margin: 0; }
 }
 @media (max-width: 520px) { .overview .cat-bar { grid-template-columns: 110px 1fr 64px; } }
+.ov-sat { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font-size: 0.9rem; color: var(--muted); }
+.ov-sat strong { font-size: 1.2rem; color: var(--text); }
+.ov-sat small { font-size: 0.72rem; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0 8px; }
+.overview .cat-bar { padding: 12px 8px; }

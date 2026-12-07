@@ -226,3 +226,5 @@ ol.actions li { margin-bottom: 3mm; break-inside: avoid; }
 ol.actions li div { font-size: 9.5pt; color: #2A3A63; }
 section.appendix table.data { font-size: 8pt; }
 section.appendix h2 { color: #5B6787; border-bottom-color: #8592AE; }
+tr.sat-row td { background: #F2F6FC; font-style: normal; }
+table.cover-cats tr.sat-row td { border-top: 0.8pt solid #D5DEEE; }

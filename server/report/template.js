@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { counts, executiveSummary, AREA_LABELS, AREA_MEANING, verdictOf } from '../summary.js';
+import { DIMENSIONS, DIMENSION_LABELS, DIMENSION_QUESTIONS, primaryDimension } from '../dimensions.js';
 import { CATEGORIES, CATEGORY_LABELS } from '../standards.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -188,8 +189,11 @@ const BIZ = {
     kicker: 'تقرير جودة تجربة العميل — لفريق المنتج والإدارة',
     summary: '1. الملخص التنفيذي',
     startWith: 'ابدأ بهذه الإجراءات',
-    areas: 'الأداء حسب المحور',
-    areaCols: ['المحور', 'ماذا يعني للعميل', 'الدرجة', 'المشكلات'],
+    areas: 'التجربة حسب المحور',
+    areaCols: ['المحور', 'السؤال الذي يجيب عنه', 'الدرجة', 'المشكلات'],
+    satNote: 'تقدير مبني على المحاور الخمسة، وليس قياسًا مباشرًا لآراء العملاء.',
+    techScores: 'الدرجات حسب المعايير التقنية',
+    techCols: ['المجال التقني', 'المعيار المرجعي', 'الدرجة'],
     byPriority: 'المشكلات حسب الأولوية',
     speed: 'سرعة الموقع كما يشعر بها العميل',
     speedCols: ['المؤشر', 'النتيجة', 'التقييم'],
@@ -228,8 +232,11 @@ const BIZ = {
     kicker: 'Customer experience quality report — for product and leadership teams',
     summary: '1. Executive summary',
     startWith: 'Start with these actions',
-    areas: 'Performance by area',
-    areaCols: ['Area', 'What it means for customers', 'Score', 'Issues'],
+    areas: 'Experience by dimension',
+    areaCols: ['Dimension', 'The question it answers', 'Score', 'Issues'],
+    satNote: 'An estimate built from the five dimensions, not a direct measure of customer opinion.',
+    techScores: 'Scores by technical standard',
+    techCols: ['Technical area', 'Reference standard', 'Score'],
     byPriority: 'Issues by priority',
     speed: 'Site speed as customers feel it',
     speedCols: ['Measure', 'Result', 'Rating'],
@@ -272,6 +279,11 @@ export function renderReport(r) {
   const B = BIZ[lang];
   const AL = AREA_LABELS[lang];
   const AM = AREA_MEANING[lang];
+  const DL = DIMENSION_LABELS[lang];
+  const DQ = DIMENSION_QUESTIONS[lang];
+  const ds = r.dimension_scores || {};
+  const sat = r.predicted_satisfaction;
+  const dimOf = (f) => (f.dimensions && f.dimensions[0]) || primaryDimension(f);
   const bidi = lang === 'en' ? bidiEn : bidiAr;
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const date = formatDate(r.meta.created_at);
@@ -305,10 +317,16 @@ export function renderReport(r) {
   const quick = (r.quick_wins || []).map((i) => r.findings[i]).filter(Boolean);
   const firstActions = top.slice(0, 3);
 
-  const areaRows = CATEGORIES.map((k) => {
+  const areaRows =
+    DIMENSIONS.map((k) => {
+      const x = ds[k] || {};
+      const n = r.findings.filter((f) => dimOf(f) === k).length;
+      return `<tr><td><strong>${esc(DL[k])}</strong></td><td class="muted">${esc(DQ[k])}</td><td>${scoreCell(x.score)}</td><td>${n}</td></tr>`;
+    }).join('') +
+    (sat != null ? `<tr class="sat-row"><td><strong>${esc(DL.satisfaction)}</strong></td><td class="muted">${esc(B.satNote)}</td><td><span dir="ltr" class="score score-${scoreTone(sat)}">${sat}%</span></td><td>—</td></tr>` : '');
+  const techRowsTable = CATEGORIES.map((k) => {
     const x = cs[k] || {};
-    const n = r.findings.filter((f) => catOf(f) === k).length;
-    return `<tr><td><strong>${esc(AL[k])}</strong></td><td class="muted">${esc(AM[k])}</td><td>${scoreCell(x.score)}</td><td>${n}</td></tr>`;
+    return `<tr><td>${esc(AL[k])}</td><td class="std">${esc(x.standard || '')}</td><td>${scoreCell(x.score)}</td></tr>`;
   }).join('');
 
   const m = r.metrics;
@@ -341,10 +359,10 @@ export function renderReport(r) {
       </table>
     </div>`;
 
-  const areaSections = CATEGORIES.map((k) => {
-    const x = cs[k] || {};
-    const list = r.findings.filter((f) => catOf(f) === k);
-    const head = `<h3 class="cat-head">${esc(AL[k])} ${scoreCell(x.score)}</h3><p class="small muted std-line">${esc(AM[k])}</p>`;
+  const areaSections = DIMENSIONS.map((k) => {
+    const x = ds[k] || {};
+    const list = r.findings.filter((f) => dimOf(f) === k);
+    const head = `<h3 class="cat-head">${esc(DL[k])} ${scoreCell(x.score)}</h3><p class="small muted std-line">${esc(DQ[k])}</p>`;
     if (!list.length) return `<div class="cat-block"><div class="cat-top">${head}</div><p class="muted">${x.score == null ? B.notAssessedArea : B.noIssues}</p></div>`;
     return `<div class="cat-block"><div class="cat-top">${head}</div>${list.map(issueCard).join('')}</div>`;
   }).join('');
@@ -357,7 +375,7 @@ export function renderReport(r) {
         <div class="small muted">${L.evidence}: ${bidi(f.evidence)}</div>
         <div class="small muted">${L.sourceLbl}: <span class="ltr">${esc(f.evidence_source)}</span></div>
         ${f.code ? `<pre class="code">${esc(f.code)}</pre>` : ''}</td>
-      <td class="std">${esc(f.standard || '—')}</td>
+      <td class="std"><div class="small muted">${esc(AL[catOf(f)])}</div>${esc(f.standard || '—')}</td>
       <td class="where">${f.where ? `<span class="ltr">${esc(f.where)}</span>` : '—'}</td>
     </tr>`)
     .join('');
@@ -381,7 +399,8 @@ export function renderReport(r) {
     <div><div class="big">${overall == null ? L.notScored : `${overall} / 100`}</div><div class="verdict">${esc(verdictOf(overall, lang))}</div><div class="muted">${L.overall}</div></div>
   </div>
   <table class="cover-cats">
-    ${CATEGORIES.map((k) => `<tr><td>${esc(AL[k])}</td><td class="num"><span dir="ltr" class="score score-${scoreTone((cs[k] || {}).score)}">${(cs[k] || {}).score == null ? B.notAssessed : cs[k].score}</span></td></tr>`).join('')}
+    ${DIMENSIONS.map((k) => `<tr><td>${esc(DL[k])}</td><td class="num"><span dir="ltr" class="score score-${scoreTone((ds[k] || {}).score)}">${(ds[k] || {}).score == null ? B.notAssessed : ds[k].score}</span></td></tr>`).join('')}
+    ${sat != null ? `<tr class="sat-row"><td>${esc(DL.satisfaction)}</td><td class="num"><span dir="ltr" class="score score-${scoreTone(sat)}">${sat}%</span></td></tr>` : ''}
   </table>
   <table class="meta">
     <tr><th>${L.date}</th><td><span class="ltr">${date}</span></td></tr>
@@ -430,7 +449,7 @@ export function renderReport(r) {
       ? quick
           .map((f, i) => `<div class="qcard"><div class="q-num">${i + 1}</div><div class="q-body">
             <div class="fc-title">${bidi(f.title || f.impact)} ${sevBadge(f.severity)}</div>
-            <div class="small muted">${esc(AL[catOf(f)])}</div>
+            <div class="small muted">${esc(DL[dimOf(f)])}</div>
             <div class="q-fix">${bidi(f.recommendation)}</div></div></div>`)
           .join('')
       : `<p class="muted">${L.none}</p>`
@@ -473,6 +492,13 @@ ${
     ? `<section class="new-page appendix">
   <h2>${B.appendix}</h2>
   <p class="small muted">${B.appendixNote}</p>
+  <h3>${B.techScores}</h3>
+  <table class="data">
+    <colgroup><col style="width:40mm"><col><col style="width:24mm"></colgroup>
+    <thead><tr>${B.techCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
+    <tbody>${techRowsTable}</tbody>
+  </table>
+  <h3>${B.issues.replace(/^\d+\.\s*/, '')}</h3>
   <table class="data">
     <colgroup><col style="width:7mm"><col><col style="width:40mm"><col style="width:32mm"></colgroup>
     <thead><tr>${B.appCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>

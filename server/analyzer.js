@@ -6,6 +6,7 @@ import { checkAnalytics, deterministicAnalytics } from './analytics.js';
 import { ruleFindings } from './rules.js';
 import { t } from './i18n.js';
 import { executiveSummary } from './summary.js';
+import { DIMENSIONS, computeDimensions, dimensionsOf } from './dimensions.js';
 
 const systemPrompt = (lang) => `أنت مدقق جودة ويب أول، خبير في إمكانية الوصول وأبحاث تجربة المستخدم والأداء وتصوير البيانات. تدقق موقعًا واحدًا فتحه متصفح آلي، مقابل هذه المعايير:
 1. accessibility: WCAG 2.2 المستوى AA (لوحة المفاتيح، ظهور التركيز، التباين، دعم قارئات الشاشة للرسوم والجداول، ARIA، تسميات النماذج).
@@ -26,6 +27,7 @@ const systemPrompt = (lang) => `أنت مدقق جودة ويب أول، خبي�
 - لا تكرر الملاحظة نفسها، ولا تكرر ملاحظات القواعد الآلية المرفقة؛ أضف ما لا تغطيه، خصوصًا استدلالات نيلسن ووضوح النصوص وملاءمة الرسوم.
 - أحداث التحليلات: لا تعدّ حدثًا ظهر في الدليل ناقصًا.
 - التوصية مقترح يخضع لمراجعة بشرية.
+- dimensions: محاور التجربة والأعمال التي تؤثر فيها الملاحظة، الأهم أولًا: task_success (هل ينجز العميل مهمته؟)، journey (أين يتعثر أو يترك الرحلة؟)، effort (جهد العميل لإكمال الرحلة)، trust (ثقة العميل واطمئنانه، مثل التكاليف المخفية والأخطاء الغامضة والأمان)، business (التحويل والاحتفاظ والتفاعل والظهور). اختر محورًا واحدًا أو اثنين.
 - جمهور التقرير مالك المنتج وفريق الأعمال، لا المطورون: اكتب title و impact و recommendation بلغة أعمال واضحة، بلا مصطلحات تقنية ولا أسماء عناصر أو محددات أو أكواد أو أرقام معايير. title يصف ما يواجهه العميل (مثل «العميل لا يستطيع إتمام الدفع على الجوال»)، و impact يذكر الأثر على العميل أو العمل (إتمام الطلب، الثقة، الوصول إلى فئة من العملاء، الظهور في البحث، المبيعات)، و recommendation يصف ما يجب أن يتغير في التجربة لا طريقة برمجته. ضع كل التفاصيل التقنية في standard و evidence و where و code فقط، فهي تُعرض في ملحق للفريق التقني.
 - ${t(lang, 'model.language')}
 - success_condition_met: yes إذا أظهر الدليل تحقق شرط النجاح، no إذا أظهر عدم تحققه، unknown إذا لم يكفِ الدليل.
@@ -45,9 +47,10 @@ const OUTPUT_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['category', 'title', 'standard', 'severity', 'step', 'evidence_source', 'evidence', 'where', 'impact', 'recommendation', 'code', 'effort', 'confidence'],
+        required: ['category', 'dimensions', 'title', 'standard', 'severity', 'step', 'evidence_source', 'evidence', 'where', 'impact', 'recommendation', 'code', 'effort', 'confidence'],
         properties: {
           category: { type: 'string', enum: CATEGORIES },
+          dimensions: { type: 'array', items: { type: 'string', enum: DIMENSIONS } },
           title: { type: 'string' },
           standard: { type: 'string' },
           severity: { type: 'string', enum: SEVERITIES },
@@ -249,6 +252,7 @@ export function validateFindings(raw, collected, input) {
       journey: input.journey,
       category: f.category,
       criterion: f.category,
+      dimensions: Array.isArray(f.dimensions) ? f.dimensions.filter((d) => DIMENSIONS.includes(d)) : [],
       title: String(f.title || '').trim(),
       standard: String(f.standard).trim(),
       severity: f.severity,
@@ -401,7 +405,12 @@ export async function analyze(input, collected, { recordedAnalysis = null, onPro
   findings.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || a.step - b.step);
   const perf = collected.audit && collected.audit.performance;
   scoring = computeScores(findings, rules.assessed, perf ? perf.metrics : null, L);
-  score = scoring.overall;
+  // طبقة التجربة والأعمال فوق المعايير التقنية: هي ما يظهر في الواجهة والتقرير
+  for (const f of findings) f.dimensions = dimensionsOf(f).map(([d]) => d);
+  const anyAssessed = Object.values(scoring.categories).some((x) => x.score != null);
+  const dims = computeDimensions(findings, { assessed: anyAssessed, completed, stoppedAt: completed ? null : stoppedAt, missingEvents: missing.length });
+  scoring.technical_overall = scoring.overall;
+  score = dims.overall;
   // أهم 10 إصلاحات (الأثر مقابل الجهد)، والإصلاحات السريعة (أقل من يوم)
   const ranked = findings.map((f, i) => ({ i, v: priorityValue(f), f })).sort((a, b) => b.v - a.v || SEVERITY_RANK[b.f.severity] - SEVERITY_RANK[a.f.severity]);
   const priorities = ranked.slice(0, 10).map((x) => x.i);
@@ -416,6 +425,8 @@ export async function analyze(input, collected, { recordedAnalysis = null, onPro
     stopped_at_step: completed ? null : stoppedAt,
     overall_score_out_of_100: score,
     score_out_of_5: score == null ? null : Math.round((score / 20) * 10) / 10,
+    dimension_scores: dims.dimensions,
+    predicted_satisfaction: dims.satisfaction,
     category_scores: scoring.categories,
     findings,
     priorities,

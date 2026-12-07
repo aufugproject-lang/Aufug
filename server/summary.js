@@ -1,5 +1,6 @@
 // ملخص تنفيذي نصي يُبنى من بيانات النتيجة فقط (بدون نموذج)، ويُعرض في الواجهة والتقرير.
 import { CATEGORIES, CATEGORY_LABELS, SEVERITY_RANK } from './standards.js';
+import { DIMENSIONS, DIMENSION_LABELS } from './dimensions.js';
 
 export function counts(findings) {
   const c = { critical: 0, high: 0, medium: 0, low: 0 };
@@ -77,36 +78,36 @@ export function verdictOf(score, lang) {
   return (lang === 'en' ? ['Excellent', 'Good', 'Needs improvement', 'Weak'] : ['ممتاز', 'جيد', 'يحتاج تحسين', 'ضعيف'])[v];
 }
 
-// ملخص تنفيذي بلغة الأعمال: الدرجة ومعناها، وعدد المشكلات المؤثرة، وأقوى وأضعف محور
+// ملخص تنفيذي بلغة الأعمال: الدرجة ومعناها، ورضا العميل المتوقع، والمشكلات المؤثرة، وأقوى وأضعف محور
 export function executiveSummary(r, lang) {
   const en = lang === 'en';
   const c = counts(r.findings);
   const total = r.findings.length;
   const urgent = c.critical + c.high;
   const overall = r.overall_score_out_of_100;
-  const labels = AREA_LABELS[en ? 'en' : 'ar'];
-  const scored = CATEGORIES.filter((k) => r.category_scores && r.category_scores[k] && r.category_scores[k].score != null).sort(
-    (a, b) => r.category_scores[a].score - r.category_scores[b].score,
-  );
+  const labels = DIMENSION_LABELS[en ? 'en' : 'ar'];
+  const ds = r.dimension_scores || {};
+  const scored = DIMENSIONS.filter((k) => ds[k] && ds[k].score != null).sort((a, b) => ds[a].score - ds[b].score);
   const worst = scored[0];
   const best = scored[scored.length - 1];
-  const sc = (k) => r.category_scores[k].score;
+  const sc = (k) => ds[k].score;
+  const sat = r.predicted_satisfaction;
   if (en) {
     const s1 = overall != null
-      ? `“${r.product_name}” scored ${overall}/100 on the Meyar user-experience index: ${verdictOf(overall, 'en').toLowerCase()}.`
+      ? `“${r.product_name}” scored ${overall}/100 on the Meyar experience index: ${verdictOf(overall, 'en').toLowerCase()}${sat != null ? `, with predicted customer satisfaction of ${sat}%` : ''}.`
       : `“${r.product_name}” could not be given an overall score from the evidence available.`;
     const s2 = total
       ? `The review found ${total} issues${urgent ? `, ${urgent} of them high priority and directly affecting customers` : ', none of them high priority'}.`
       : 'The review found no issues affecting customers.';
-    const s3 = best && worst && best !== worst ? `Strongest area: ${labels[best]} (${sc(best)}). Area needing most attention: ${labels[worst]} (${sc(worst)}).` : '';
+    const s3 = best && worst && best !== worst ? `Strongest: ${labels[best]} (${sc(best)}). Needs most attention: ${labels[worst]} (${sc(worst)}).` : '';
     return [s1, s2, s3].filter(Boolean).join(' ');
   }
   const s1 = overall != null
-    ? `حصلت «${r.product_name}» على ${overall} من 100 في مؤشر معيار لجودة تجربة المستخدم، وهو مستوى «${verdictOf(overall, 'ar')}».`
+    ? `حصلت «${r.product_name}» على ${overall} من 100 في مؤشر معيار لجودة التجربة، وهو مستوى «${verdictOf(overall, 'ar')}»${sat != null ? `، ورضا العميل المتوقع ${sat}%` : ''}.`
     : `تعذّر حساب درجة كلية لـ«${r.product_name}» من الدليل المتاح.`;
   const s2 = total
     ? `رصد التحليل ${total} مشكلة${urgent ? `، منها ${urgent} عالية الأولوية تؤثر مباشرة على العملاء` : '، ليس بينها ما هو عالي الأولوية'}.`
     : 'لم يرصد التحليل مشكلات تؤثر على العملاء.';
-  const s3 = best && worst && best !== worst ? `أقوى محور: ${labels[best]} (${sc(best)})، والمحور الأحوج للاهتمام: ${labels[worst]} (${sc(worst)}).` : '';
+  const s3 = best && worst && best !== worst ? `الأقوى: ${labels[best]} (${sc(best)})، والأحوج للاهتمام: ${labels[worst]} (${sc(worst)}).` : '';
   return [s1, s2, s3].filter(Boolean).join(' ');
 }

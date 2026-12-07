@@ -49,6 +49,12 @@
   };
   const sevLabel = (s) => t(`sev.${s}`);
   const catLabel = (c) => t(`cat.${c}`);
+  // محاور التجربة والأعمال؛ النتائج القديمة بلا محاور تُعرض بالمجالات التقنية
+  const DIMS = ['task_success', 'journey', 'effort', 'trust', 'business'];
+  const groupsOf = (r) =>
+    r.dimension_scores
+      ? { keys: DIMS, label: (k) => t(`dim.${k}`), question: (k) => t(`dimq.${k}`), scores: r.dimension_scores, of: (f) => (f.dimensions && f.dimensions[0]) || 'effort' }
+      : { keys: CATS, label: catLabel, question: (k) => ((r.category_scores || {})[k] || {}).standard || '', scores: r.category_scores || {}, of: (f) => catOf(f) };
   const effLabel = (e) => t(`eff.${e || 'medium'}`);
 
   function completion(r) {
@@ -129,22 +135,24 @@
   // بطاقة النظرة العامة: الدرجة الكلية ووصفها، وبجانبها المحاور مرتبة من الأضعف إلى الأقوى
   function renderOverview(r) {
     const overall = overallOf(r);
-    const cs = r.category_scores || {};
-    const scored = CATS.filter((c) => cs[c] && cs[c].score != null).sort((a, b) => cs[a].score - cs[b].score);
-    const unscored = CATS.filter((c) => !(cs[c] && cs[c].score != null));
+    const G = groupsOf(r);
+    const cs = G.scores;
+    const scored = G.keys.filter((c) => cs[c] && cs[c].score != null).sort((a, b) => cs[a].score - cs[b].score);
+    const unscored = G.keys.filter((c) => !(cs[c] && cs[c].score != null));
     const weakest = scored[0];
+    const sat = r.predicted_satisfaction;
     const bar = (c) => {
       const sc = (cs[c] || {}).score;
       return h('button', {
         type: 'button',
         class: `cat-bar tone-${tone(sc)}`,
-        title: t('ov.open'),
+        title: G.question(c) || t('ov.open'),
         onclick: () => {
           filters.cat = c;
           switchTab('findings');
         },
       },
-        h('span', { class: 'cb-name' }, catLabel(c)),
+        h('span', { class: 'cb-name' }, G.label(c)),
         h('div', { class: 'cb-track' }, h('span', { style: `width:${sc == null ? 0 : sc}%` })),
         h('span', { class: 'cb-val', dir: 'ltr' }, sc == null ? t('cats.na') : `${sc}%`),
       );
@@ -154,10 +162,13 @@
         ring(overall, 'lg'),
         h('span', { class: 'ov-label' }, t('k.overall')),
         h('div', { class: `ov-verdict tone-${tone(overall)}` }, overall == null ? '—' : verdict(overall)),
-        weakest ? h('p', { class: 'ov-hint' }, t('ov.focus', catLabel(weakest))) : null,
+        sat != null
+          ? h('div', { class: 'ov-sat', title: t('dimq.satisfaction') }, h('span', {}, t('dim.satisfaction')), h('strong', { dir: 'ltr' }, `${sat}%`), h('small', {}, t('ov.est')))
+          : null,
+        weakest ? h('p', { class: 'ov-hint' }, t('ov.focus', G.label(weakest))) : null,
       ),
       h('div', { class: 'ov-areas' },
-        h('div', { class: 'ov-head' }, h('h2', {}, t('cats.title')), h('span', { class: 'ov-sub' }, t('ov.sorted'))),
+        h('div', { class: 'ov-head' }, h('h2', {}, t(r.dimension_scores ? 'ov.dims' : 'cats.title')), h('span', { class: 'ov-sub' }, t('ov.sorted'))),
         h('div', { class: 'cat-bars' }, scored.map(bar), unscored.map(bar)),
       ),
     );
@@ -256,13 +267,14 @@
   function briefSummary(r) {
     const c = counts(r.findings);
     const overall = overallOf(r);
-    const cs = r.category_scores || {};
-    const worst = CATS.filter((k) => cs[k] && cs[k].score != null).sort((a, b) => cs[a].score - cs[b].score)[0];
+    const G = groupsOf(r);
+    const cs = G.scores;
+    const worst = G.keys.filter((k) => cs[k] && cs[k].score != null).sort((a, b) => cs[a].score - cs[b].score)[0];
     const parts = [
       overall == null ? t('sb.no_score', r.product_name) : t('sb.score', r.product_name, overall, verdict(overall)),
       t('sb.issues', r.findings.length, c.critical + c.high),
     ];
-    if (worst) parts.push(t('sb.weakest', catLabel(worst), cs[worst].score));
+    if (worst) parts.push(t('sb.weakest', G.label(worst), cs[worst].score));
     return parts.join(' ');
   }
 
@@ -350,14 +362,17 @@
           render();
         },
       }, label);
-    const sections = CATS.filter((c) => filters.cat === 'all' || filters.cat === c).map((c) => {
-      const x = (r.category_scores || {})[c];
-      const list = r.findings.filter((f) => catOf(f) === c && (filters.sev === 'all' || f.severity === filters.sev));
-      if (!list.length && filters.cat === 'all' && !(x && x.assessed)) return null;
+    const G = groupsOf(r);
+    if (filters.cat !== 'all' && !G.keys.includes(filters.cat)) filters.cat = 'all';
+    const sections = G.keys.filter((c) => filters.cat === 'all' || filters.cat === c).map((c) => {
+      const x = G.scores[c];
+      const list = r.findings.filter((f) => G.of(f) === c && (filters.sev === 'all' || f.severity === filters.sev));
+      if (!list.length && filters.cat === 'all' && !(x && (x.assessed || x.score != null))) return null;
+      const q = G.question(c);
       return h('section', { class: 'card cat-section', id: `cat-${c}` },
         h('div', { class: 'card-head' },
-          h('div', {}, h('h2', {}, catLabel(c)), x && x.standard ? h('p', { class: 'muted small', dir: 'ltr' }, x.standard) : null),
-          x ? h('span', { class: `score-pill tone-${tone(x.score)}`, dir: x.score == null ? 'auto' : 'ltr' }, x.score == null ? t('cats.na') : `${x.score} / 100`) : null,
+          h('div', {}, h('h2', {}, G.label(c)), q ? h('p', { class: 'muted small', dir: 'auto' }, q) : null),
+          x ? h('span', { class: `score-pill tone-${tone(x.score)}`, dir: x.score == null ? 'auto' : 'ltr' }, x.score == null ? t('cats.na') : `${x.score}%`) : null,
         ),
         list.length ? issueTable(r, list) : h('p', { class: 'empty' }, x && x.score == null ? t('cat.not_assessed') : t('cat.no_findings')),
       );
@@ -365,7 +380,7 @@
     return h('div', { class: 'tab-panel' },
       h('section', { class: 'card filters-card' },
         h('div', { class: 'filters' },
-          h('div', { class: 'filter' }, chip('cat', 'all', t('fl.all_cat')), CATS.map((c) => chip('cat', c, catLabel(c)))),
+          h('div', { class: 'filter' }, chip('cat', 'all', t('fl.all_cat')), groupsOf(r).keys.map((c) => chip('cat', c, groupsOf(r).label(c)))),
           h('div', { class: 'filter' }, chip('sev', 'all', t('fl.all_sev')), SEVS.map((s) => chip('sev', s, sevLabel(s)))),
         ),
       ),
