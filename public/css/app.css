@@ -637,3 +637,6 @@ table.findings td:nth-child(5) { min-width: 240px; }
 .kpi-score .ring-md { width: 112px; height: 112px; }
 .kpi-score .ring-label strong { font-size: 1.9rem; }
 .kpi-score .kpi-verdict { font-size: 1.6rem; line-height: 1.3; margin-top: 2px; }
+
+/* عدادات الشدة بلا صناديق داخلية */
+.sev-stat { background: none; border: 0; padding: 4px 8px; }

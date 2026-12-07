@@ -262,6 +262,20 @@
     );
   }
 
+  // ملخص مختصر: الدرجة ووصفها، وعدد الملاحظات العالية، والمحور الأضعف
+  function briefSummary(r) {
+    const c = counts(r.findings);
+    const overall = overallOf(r);
+    const cs = r.category_scores || {};
+    const worst = CATS.filter((k) => cs[k] && cs[k].score != null).sort((a, b) => cs[a].score - cs[b].score)[0];
+    const parts = [
+      overall == null ? t('sb.no_score', r.product_name) : t('sb.score', r.product_name, overall, verdict(overall)),
+      t('sb.issues', r.findings.length, c.critical + c.high),
+    ];
+    if (worst) parts.push(t('sb.weakest', catLabel(worst), cs[worst].score));
+    return parts.join(' ');
+  }
+
   function tabSummary(r) {
     const c = counts(r.findings);
     const total = r.findings.length || 1;
@@ -275,12 +289,7 @@
       h('div', { class: 'summary-grid' },
         h('section', { class: 'card' },
           h('h2', {}, t('s.title')),
-          h('p', { class: 'summary-text', dir: 'auto' }, bd(r.meta.executive_summary || '')),
-          r.meta.success_condition
-            ? h('p', { class: 'muted small', dir: 'auto' }, `${t('s.condition')}: `, bd(r.meta.success_condition),
-                r.meta.success_condition_basis ? [h('br'), `${t('s.basis')}: `, bd(r.meta.success_condition_basis)] : null)
-            : null,
-          r.meta.scoring && r.meta.scoring.method ? h('p', { class: 'muted small', dir: 'auto' }, bd(r.meta.scoring.method)) : null,
+          h('p', { class: 'summary-text', dir: 'auto' }, bd(briefSummary(r))),
         ),
         h('section', { class: 'card' },
           h('h2', {}, t('s.dist')),
