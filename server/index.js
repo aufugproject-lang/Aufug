@@ -193,6 +193,6 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(config.port, () => {
-  console.log(`Quality Review is running: http://localhost:${config.port}`);
+  console.log(`Meyar (معيار) is running: http://localhost:${config.port}`);
   console.log(modelConfigured() ? `AI model: ${config.model}` : 'No model key: analysis uses the evidence-based rules only.');
 });

@@ -538,7 +538,7 @@
   function render() {
     const r = result;
     if (!r) return;
-    document.title = `${r.product_name} — Quality Review`;
+    document.title = `${r.product_name} — معيار`;
     app.innerHTML = '';
     app.append(...renderHead(r));
     app.append(...[renderKpis(r), renderCategoryScores(r), renderTabs(r)].filter(Boolean));

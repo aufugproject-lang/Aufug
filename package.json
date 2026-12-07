@@ -2,7 +2,7 @@
   "name": "aufug-quality-review",
   "version": "0.1.0",
   "private": true,
-  "description": "منصة محلية لمراجعة جودة منتج رقمي وتجربة العميل",
+  "description": "معيار — منصة لتحليل وتقييم تجربة المستخدم",
   "type": "module",
   "main": "server/index.js",
   "scripts": {

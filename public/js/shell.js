@@ -41,8 +41,8 @@
 
   const DICT = {
     ar: {
-      'brand.name': 'Quality Review',
-      'brand.sub': 'مراجعة جودة المنتج وتجربة العميل',
+      'brand.name': 'معيار',
+      'brand.sub': 'مؤشر جودة تجربة المستخدم',
       'lang.label': 'العربية',
       'theme.toggle': 'تبديل الوضع الفاتح والداكن',
       'lang.toggle': 'اللغة',
@@ -219,8 +219,8 @@
       'crit.analytics': 'التحليلات',
     },
     en: {
-      'brand.name': 'Quality Review',
-      'brand.sub': 'Product quality & customer experience review',
+      'brand.name': 'Meyar',
+      'brand.sub': 'User experience quality index',
       'lang.label': 'English',
       'theme.toggle': 'Toggle light and dark mode',
       'lang.toggle': 'Language',
@@ -433,7 +433,7 @@
   function applyTheme(theme) {
     if (theme) document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
-    const dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const dark = theme ? theme === 'dark' : true; // الوضع الافتراضي: كحلي معيار
     document.querySelectorAll('.theme-btn use').forEach((u) => u.setAttribute('href', dark ? '#i-moon' : '#i-sun'));
   }
 
@@ -442,7 +442,7 @@
     if (!header) return;
     header.innerHTML = `
       <a href="/" class="brand">
-        <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6c9 0 16 6 16 15v13C15 34 8 28 8 19z" fill="var(--logo-a)"/><path d="M32 10c-6 1-10 6-10 12v12c6-1 10-6 10-12z" fill="var(--logo-b)"/></svg>
+        <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27a13 13 0 0 1 26 0" fill="none" stroke="var(--logo-a)" stroke-width="4.5" stroke-linecap="round"/><path d="M20 27l7.5-7.5" stroke="var(--logo-b)" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="27" r="3.4" fill="var(--logo-b)"/></svg>
         <span class="brand-text"><strong data-i18n="brand.name"></strong><small data-i18n="brand.sub"></small></span>
       </a>
       <div class="top-actions">
@@ -460,9 +460,9 @@
       </div>`;
     const themeBtn = header.querySelector('.theme-btn');
     themeBtn.addEventListener('click', () => {
-      const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      const cur = document.documentElement.dataset.theme || 'dark';
       const next = cur === 'dark' ? 'light' : 'dark';
-      store.set('qr.theme', next);
+      store.set('meyar.theme', next);
       applyTheme(next);
     });
     const btn = header.querySelector('.lang-btn');
@@ -496,6 +496,6 @@
   };
 
   mountHeader();
-  applyTheme(store.get('qr.theme'));
+  applyTheme(store.get('meyar.theme'));
   applyLang();
 })();

@@ -78,7 +78,7 @@ const LABELS = {
     general: 'الصفحة الأولى / عام',
     sev: { critical: 'حرجة', high: 'عالية', medium: 'متوسطة', low: 'منخفضة' },
     eff: { low: 'أقل من يوم', medium: 'أيام', high: 'أسبوع أو أكثر' },
-    header: 'تقرير الجودة',
+    header: 'تقرير معيار',
     page: 'صفحة',
     of: 'من',
   },
@@ -135,7 +135,7 @@ const LABELS = {
     general: 'First page / general',
     sev: { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' },
     eff: { low: '< 1 day', medium: 'Days', high: '1 week +' },
-    header: 'Quality report',
+    header: 'Meyar report',
     page: 'Page',
     of: 'of',
   },
@@ -167,17 +167,17 @@ function ring(score) {
   const r = 42;
   const c = 2 * Math.PI * r;
   const pct = score == null ? 0 : Math.max(0, Math.min(1, score / 100));
-  const color = score == null ? '#d9d2c7' : score >= 90 ? '#2f7a55' : score >= 50 ? '#c07a2c' : '#b3413a';
+  const color = score == null ? '#D5DEEE' : score >= 90 ? '#0F8F94' : score >= 50 ? '#C2410C' : '#B42318';
   return `<svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="50" r="${r}" fill="none" stroke="#ece5da" stroke-width="9"/>
+    <circle cx="50" cy="50" r="${r}" fill="none" stroke="#E6ECF7" stroke-width="9"/>
     <circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
       stroke-dasharray="${(c * pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>
-    <text x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="700" fill="#1d2b27">${score == null ? '—' : score}</text>
+    <text x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="700" fill="#0E1836">${score == null ? '—' : score}</text>
   </svg>`;
 }
 const scoreTone = (s) => (s == null ? 'na' : s >= 90 ? 'good' : s >= 50 ? 'mid' : 'bad');
 
-const LOGO = `<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6c9 0 16 6 16 15v13C15 34 8 28 8 19z" fill="#1f4d43"/><path d="M32 10c-6 1-10 6-10 12v12c6-1 10-6 10-12z" fill="#c9895f"/></svg>`;
+const LOGO = `<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27a13 13 0 0 1 26 0" fill="none" stroke="#1E3A8A" stroke-width="4.5" stroke-linecap="round"/><path d="M20 27l7.5-7.5" stroke="#22C3C8" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="27" r="3.4" fill="#22C3C8"/></svg>`;
 const LEGACY = { UX: 'usability', CX: 'usability', navigation: 'usability', friction: 'usability', feature_completeness: 'usability', analytics: 'usability', accessibility: 'accessibility' };
 
 export function renderReport(r) {
@@ -378,7 +378,7 @@ ${
 
 function hf(r, inner) {
   const dir = r.meta.lang === 'en' ? 'ltr' : 'rtl';
-  return `<div style="width:100%;font-size:7.5pt;color:#7a766f;padding:0 16mm;direction:${dir};font-family:'Report Sans',sans-serif;display:flex;justify-content:space-between;">
+  return `<div style="width:100%;font-size:7.5pt;color:#5B6787;padding:0 16mm;direction:${dir};font-family:'Report Sans',sans-serif;display:flex;justify-content:space-between;">
     <style>${FONT_CSS}</style>${inner}</div>`;
 }
 
