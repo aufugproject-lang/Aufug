@@ -126,52 +126,39 @@
   // وصف الدرجة الكلية: ممتاز 90+، جيد 75+، يحتاج تحسين 50+، ضعيف دون ذلك
   const verdict = (sc) => (sc == null ? '' : t(sc >= 90 ? 'v.excellent' : sc >= 75 ? 'v.good' : sc >= 50 ? 'v.fair' : 'v.poor'));
 
-  // الصف العلوي: الدرجة الكلية وإجمالي الملاحظات فقط
-  function renderKpis(r) {
-    const c = counts(r.findings);
+  // بطاقة النظرة العامة: الدرجة الكلية ووصفها، وبجانبها المحاور مرتبة من الأضعف إلى الأقوى
+  function renderOverview(r) {
     const overall = overallOf(r);
-    return h('section', { class: 'kpis kpis-2' },
-      h('div', { class: 'kpi kpi-score' },
-        ring(overall),
-        h('div', {},
-          h('span', { class: 'kpi-label' }, t('k.overall')),
-          h('div', { class: `kpi-verdict tone-${tone(overall)}` }, overall == null ? '—' : verdict(overall)),
-        ),
+    const cs = r.category_scores || {};
+    const scored = CATS.filter((c) => cs[c] && cs[c].score != null).sort((a, b) => cs[a].score - cs[b].score);
+    const unscored = CATS.filter((c) => !(cs[c] && cs[c].score != null));
+    const weakest = scored[0];
+    const bar = (c) => {
+      const sc = (cs[c] || {}).score;
+      return h('button', {
+        type: 'button',
+        class: `cat-bar tone-${tone(sc)}`,
+        title: t('ov.open'),
+        onclick: () => {
+          filters.cat = c;
+          switchTab('findings');
+        },
+      },
+        h('span', { class: 'cb-name' }, catLabel(c)),
+        h('div', { class: 'cb-track' }, h('span', { style: `width:${sc == null ? 0 : sc}%` })),
+        h('span', { class: 'cb-val', dir: 'ltr' }, sc == null ? t('cats.na') : `${sc}%`),
+      );
+    };
+    return h('section', { class: 'overview' },
+      h('div', { class: 'ov-score' },
+        ring(overall, 'lg'),
+        h('span', { class: 'ov-label' }, t('k.overall')),
+        h('div', { class: `ov-verdict tone-${tone(overall)}` }, overall == null ? '—' : verdict(overall)),
+        weakest ? h('p', { class: 'ov-hint' }, t('ov.focus', catLabel(weakest))) : null,
       ),
-      h('div', { class: 'kpi kpi-total' },
-        h('div', { class: 'kpi-total-head' },
-          h('span', { class: 'kpi-label' }, t('k.total')),
-          h('div', { class: 'kpi-value' }, String(r.findings.length)),
-        ),
-        h('div', { class: 'sev-stats' },
-          SEVS.map((s) => h('div', { class: `sev-stat sev-${s}` }, h('strong', {}, String(c[s])), h('span', {}, sevLabel(s)))),
-        ),
-      ),
-    );
-  }
-
-  // درجات المحاور في بطاقة واحدة: اسم المحور، شريط، والنسبة
-  function renderCategoryScores(r) {
-    const cs = r.category_scores;
-    if (!cs) return null;
-    return h('section', { class: 'cat-panel', 'aria-label': t('cats.title') },
-      h('h2', { class: 'cat-panel-title' }, t('cats.title')),
-      h('div', { class: 'cat-bars' },
-        CATS.map((c) => {
-          const sc = (cs[c] || {}).score;
-          return h('button', {
-            type: 'button',
-            class: `cat-bar tone-${tone(sc)}`,
-            onclick: () => {
-              filters.cat = c;
-              switchTab('findings');
-            },
-          },
-            h('span', { class: 'cb-name' }, catLabel(c)),
-            h('div', { class: 'cb-track' }, h('span', { style: `width:${sc == null ? 0 : sc}%` })),
-            h('span', { class: 'cb-val', dir: 'ltr' }, sc == null ? t('cats.na') : `${sc}%`),
-          );
-        }),
+      h('div', { class: 'ov-areas' },
+        h('div', { class: 'ov-head' }, h('h2', {}, t('cats.title')), h('span', { class: 'ov-sub' }, t('ov.sorted'))),
+        h('div', { class: 'cat-bars' }, scored.map(bar), unscored.map(bar)),
       ),
     );
   }
@@ -542,7 +529,7 @@
     document.title = `${r.product_name} — معيار`;
     app.innerHTML = '';
     app.append(...renderHead(r));
-    app.append(...[renderKpis(r), renderCategoryScores(r), renderTabs(r)].filter(Boolean));
+    app.append(...[renderOverview(r), renderTabs(r)].filter(Boolean));
     const panel = { summary: tabSummary, findings: tabFindings, priorities: tabPriorities, events: tabEvents, insufficient: tabInsufficient, checklist: tabChecklist, evidence: tabEvidence }[activeTab](r);
     app.append(panel);
   }

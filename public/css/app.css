@@ -661,3 +661,27 @@ table.findings td:nth-child(5) { min-width: 240px; }
 [dir='rtl'] .cb-val { text-align: left; }
 @media (max-width: 900px) { .cat-bars { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .cat-bar { grid-template-columns: 110px 1fr 64px; gap: 10px; } }
+
+/* ===== بطاقة النظرة العامة ===== */
+.overview { margin: 16px 0 0; display: grid; grid-template-columns: 280px 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.ov-score { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 28px 20px; background: var(--surface-2); border-inline-end: 1px solid var(--line); text-align: center; }
+.ov-score .ring-lg { width: 150px; height: 150px; margin-bottom: 6px; }
+.ov-score .ring-lg .ring-label strong { font-size: 2.6rem; }
+.ov-label { color: var(--muted); font-size: 0.9rem; }
+.ov-verdict { font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
+.ov-verdict.tone-good { color: var(--ok); }
+.ov-verdict.tone-mid { color: var(--medium); }
+.ov-verdict.tone-bad { color: var(--high); }
+.ov-hint { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); background: var(--bg-2); border-radius: 999px; padding: 4px 14px; }
+.ov-areas { padding: 20px 28px 14px; display: flex; flex-direction: column; gap: 6px; }
+.ov-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ov-head h2 { font-size: 1.05rem; font-weight: 600; margin: 0; }
+.ov-sub { font-size: 0.8rem; color: var(--muted); }
+.overview .cat-bars { grid-template-columns: 1fr; column-gap: 0; }
+.overview .cat-bar { grid-template-columns: 170px 1fr 86px; padding: 8px 8px; }
+@media (max-width: 900px) {
+  .overview { grid-template-columns: 1fr; }
+  .ov-score { border-inline-end: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; gap: 14px; padding: 18px; }
+  .ov-score .ring-lg { width: 110px; height: 110px; margin: 0; }
+}
+@media (max-width: 520px) { .overview .cat-bar { grid-template-columns: 110px 1fr 64px; } }
