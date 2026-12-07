@@ -28,32 +28,85 @@ export function topRecommendations(findings, n = 3) {
     .slice(0, n);
 }
 
-function categoryLine(r, lang) {
-  const cs = r.category_scores || {};
-  const labels = CATEGORY_LABELS[lang];
-  const parts = CATEGORIES.filter((c) => cs[c] && cs[c].score != null).map((c) => `${labels[c]} ${cs[c].score}`);
-  const missing = CATEGORIES.filter((c) => cs[c] && cs[c].score == null).map((c) => labels[c]);
-  if (lang === 'en')
-    return `${parts.length ? `Category scores: ${parts.join(', ')}.` : ''}${missing.length ? ` Not assessed (no evidence): ${missing.join(', ')}.` : ''}`;
-  return `${parts.length ? `درجات الفئات: ${parts.join('، ')}.` : ''}${missing.length ? ` لم تُقيّم لعدم توفر الدليل: ${missing.join('، ')}.` : ''}`;
+// أسماء المحاور ومعناها بلغة الأعمال (لمالك المنتج والإدارة)
+export const AREA_LABELS = {
+  ar: {
+    accessibility: 'إمكانية الوصول',
+    usability: 'سهولة الاستخدام',
+    performance: 'السرعة',
+    data_visualization: 'وضوح البيانات',
+    responsive: 'العمل على كل الأجهزة',
+    security_privacy: 'الأمان والخصوصية',
+    seo_content: 'الظهور في البحث',
+  },
+  en: {
+    accessibility: 'Accessibility',
+    usability: 'Ease of use',
+    performance: 'Speed',
+    data_visualization: 'Clear data',
+    responsive: 'Works on every device',
+    security_privacy: 'Security & privacy',
+    seo_content: 'Search visibility',
+  },
+};
+export const AREA_MEANING = {
+  ar: {
+    accessibility: 'هل يستطيع جميع العملاء، بمن فيهم ذوو الإعاقة، استخدام المنصة؟',
+    usability: 'هل يُنجز العميل مهامه بسهولة ودون تعثر؟',
+    performance: 'هل تظهر الصفحات بسرعة دون انتظار؟',
+    data_visualization: 'هل الأرقام والرسوم واضحة ومفهومة؟',
+    responsive: 'هل التجربة متسقة على الجوال والحاسب؟',
+    security_privacy: 'هل بيانات العملاء محمية وموافقتهم محترمة؟',
+    seo_content: 'هل يصل العملاء إلى المنصة عبر محركات البحث؟',
+  },
+  en: {
+    accessibility: 'Can every customer, including people with disabilities, use the product?',
+    usability: 'Can customers complete their tasks easily, without getting stuck?',
+    performance: 'Do pages appear quickly, without waiting?',
+    data_visualization: 'Are numbers and charts clear and easy to read?',
+    responsive: 'Is the experience consistent on mobile and desktop?',
+    security_privacy: 'Is customer data protected and consent respected?',
+    seo_content: 'Can customers find the product through search engines?',
+  },
+};
+
+// وصف الدرجة: ممتاز 90+، جيد 75+، يحتاج تحسين 50+، ضعيف دون ذلك
+export function verdictOf(score, lang) {
+  if (score == null) return '';
+  const v = score >= 90 ? 0 : score >= 75 ? 1 : score >= 50 ? 2 : 3;
+  return (lang === 'en' ? ['Excellent', 'Good', 'Needs improvement', 'Weak'] : ['ممتاز', 'جيد', 'يحتاج تحسين', 'ضعيف'])[v];
 }
 
+// ملخص تنفيذي بلغة الأعمال: الدرجة ومعناها، وعدد المشكلات المؤثرة، وأقوى وأضعف محور
 export function executiveSummary(r, lang) {
+  const en = lang === 'en';
   const c = counts(r.findings);
   const total = r.findings.length;
+  const urgent = c.critical + c.high;
   const overall = r.overall_score_out_of_100;
-  const worst = [...CATEGORIES].filter((k) => r.category_scores && r.category_scores[k] && r.category_scores[k].score != null).sort((a, b) => r.category_scores[a].score - r.category_scores[b].score)[0];
-  const labels = CATEGORY_LABELS[lang === 'en' ? 'en' : 'ar'];
-  if (lang === 'en') {
-    const s1 = `“${r.product_name}” scored ${overall != null ? `${overall}/100` : 'no overall score'} against WCAG 2.2 AA, Nielsen’s heuristics, Core Web Vitals, data-visualization, responsive, security and SEO standards.`;
+  const labels = AREA_LABELS[en ? 'en' : 'ar'];
+  const scored = CATEGORIES.filter((k) => r.category_scores && r.category_scores[k] && r.category_scores[k].score != null).sort(
+    (a, b) => r.category_scores[a].score - r.category_scores[b].score,
+  );
+  const worst = scored[0];
+  const best = scored[scored.length - 1];
+  const sc = (k) => r.category_scores[k].score;
+  if (en) {
+    const s1 = overall != null
+      ? `“${r.product_name}” scored ${overall}/100 on the Meyar user-experience index: ${verdictOf(overall, 'en').toLowerCase()}.`
+      : `“${r.product_name}” could not be given an overall score from the evidence available.`;
     const s2 = total
-      ? `${total} evidence-based findings were recorded: ${c.critical} critical, ${c.high} high, ${c.medium} medium and ${c.low} low.`
-      : 'No evidence-based findings were recorded.';
-    const s3 = worst ? `The weakest area is ${labels[worst]} (${r.category_scores[worst].score}/100).` : '';
-    return [s1, s2, s3, categoryLine(r, 'en')].filter(Boolean).join(' ');
+      ? `The review found ${total} issues${urgent ? `, ${urgent} of them high priority and directly affecting customers` : ', none of them high priority'}.`
+      : 'The review found no issues affecting customers.';
+    const s3 = best && worst && best !== worst ? `Strongest area: ${labels[best]} (${sc(best)}). Area needing most attention: ${labels[worst]} (${sc(worst)}).` : '';
+    return [s1, s2, s3].filter(Boolean).join(' ');
   }
-  const s1 = `حصل «${r.product_name}» على ${overall != null ? `${overall} من 100` : 'درجة كلية غير محسوبة'} مقابل معايير WCAG 2.2 AA واستدلالات نيلسن و Core Web Vitals وتصوير البيانات والتصميم المتجاوب والأمان و SEO.`;
-  const s2 = total ? `سُجلت ${total} ملاحظة مبنية على الدليل: ${c.critical} حرجة، و${c.high} عالية، و${c.medium} متوسطة، و${c.low} منخفضة.` : 'لم تُسجل ملاحظات مبنية على الدليل.';
-  const s3 = worst ? `أضعف جانب هو ${labels[worst]} (${r.category_scores[worst].score} من 100).` : '';
-  return [s1, s2, s3, categoryLine(r, 'ar')].filter(Boolean).join(' ');
+  const s1 = overall != null
+    ? `حصلت «${r.product_name}» على ${overall} من 100 في مؤشر معيار لجودة تجربة المستخدم، وهو مستوى «${verdictOf(overall, 'ar')}».`
+    : `تعذّر حساب درجة كلية لـ«${r.product_name}» من الدليل المتاح.`;
+  const s2 = total
+    ? `رصد التحليل ${total} مشكلة${urgent ? `، منها ${urgent} عالية الأولوية تؤثر مباشرة على العملاء` : '، ليس بينها ما هو عالي الأولوية'}.`
+    : 'لم يرصد التحليل مشكلات تؤثر على العملاء.';
+  const s3 = best && worst && best !== worst ? `أقوى محور: ${labels[best]} (${sc(best)})، والمحور الأحوج للاهتمام: ${labels[worst]} (${sc(worst)}).` : '';
+  return [s1, s2, s3].filter(Boolean).join(' ');
 }

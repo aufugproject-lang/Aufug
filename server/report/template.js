@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { counts, executiveSummary } from '../summary.js';
+import { counts, executiveSummary, AREA_LABELS, AREA_MEANING, verdictOf } from '../summary.js';
 import { CATEGORIES, CATEGORY_LABELS } from '../standards.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -182,10 +182,96 @@ const scoreTone = (s) => (s == null ? 'na' : s >= 90 ? 'good' : s >= 50 ? 'mid' 
 const LOGO = `<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27a13 13 0 0 1 26 0" fill="none" stroke="#1E3A8A" stroke-width="4.5" stroke-linecap="round"/><path d="M20 27l7.5-7.5" stroke="#22C3C8" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="27" r="3.4" fill="#22C3C8"/></svg>`;
 const LEGACY = { UX: 'usability', CX: 'usability', navigation: 'usability', friction: 'usability', feature_completeness: 'usability', analytics: 'usability', accessibility: 'accessibility' };
 
+// نصوص التقرير الموجّه لفريق المنتج والإدارة
+const BIZ = {
+  ar: {
+    kicker: 'تقرير جودة تجربة العميل — لفريق المنتج والإدارة',
+    summary: '1. الملخص التنفيذي',
+    startWith: 'ابدأ بهذه الإجراءات',
+    areas: 'الأداء حسب المحور',
+    areaCols: ['المحور', 'ماذا يعني للعميل', 'الدرجة', 'المشكلات'],
+    byPriority: 'المشكلات حسب الأولوية',
+    speed: 'سرعة الموقع كما يشعر بها العميل',
+    speedCols: ['المؤشر', 'النتيجة', 'التقييم'],
+    lcp: 'ظهور المحتوى الرئيسي',
+    cls: 'ثبات الصفحة أثناء التحميل',
+    weight: 'حجم الصفحة',
+    speedNote: 'قيست على جوال بشبكة بطيئة، كما يجربها كثير من العملاء.',
+    plan: '2. خطة العمل المقترحة',
+    planNote: 'مرتبة حسب أثرها على العملاء مقابل الجهد المطلوب.',
+    planCols: ['#', 'ما الذي نصلحه', 'لماذا يهم', 'الأولوية', 'الجهد'],
+    quick: '3. مكاسب سريعة (أقل من يوم)',
+    issues: '4. المشكلات بالتفصيل',
+    impact: 'الأثر على العمل',
+    where: 'أين',
+    fix: 'الحل المقترح',
+    priority: 'الأولوية',
+    analytics: '5. ما لا يمكن قياسه حاليًا',
+    analyticsNote: 'بيانات تتبع ناقصة تمنعكم من قياس نجاح الرحلة. الاسم المقترح موجّه للفريق التقني.',
+    analyticsCols: ['ما الذي لا يُقاس', 'لماذا يهم', 'الاسم المقترح'],
+    unverified: 'يحتاج مراجعة يدوية',
+    unverifiedNote: 'جوانب لم يتمكن التحليل الآلي من التحقق منها:',
+    method: 'كيف أُعد هذا التقرير',
+    methodText:
+      'زار معيار الموقع كما يزوره العميل، على الجوال والحاسب، وقيّمه في سبعة محاور ثابتة مبنية على معايير دولية معتمدة. كل مشكلة في هذا التقرير مبنية على ما رُصد فعلًا في الموقع، والتفاصيل التقنية لكل مشكلة في الملحق المخصص للفريق التقني.',
+    methodModel: ' وراجع نموذج ذكاء اصطناعي النتائج وصاغها بلغة واضحة دون أن يضيف ما لم يُرصد.',
+    appendix: 'ملحق: تفاصيل للفريق التقني',
+    appendixNote: 'للمطورين والمصممين: المعيار المخالف، ومكان المشكلة، والدليل الذي بُنيت عليه، ومثال للإصلاح عند توفره.',
+    appCols: ['#', 'المشكلة والدليل', 'المعيار', 'المكان'],
+    noIssues: 'لا توجد مشكلات في هذا المحور.',
+    notAssessedArea: 'لم يُقيّم هذا المحور لعدم توفر دليل كافٍ.',
+    notAssessed: 'لم يُقيّم',
+    general: 'الموقع بشكل عام',
+    step: 'الخطوة',
+  },
+  en: {
+    kicker: 'Customer experience quality report — for product and leadership teams',
+    summary: '1. Executive summary',
+    startWith: 'Start with these actions',
+    areas: 'Performance by area',
+    areaCols: ['Area', 'What it means for customers', 'Score', 'Issues'],
+    byPriority: 'Issues by priority',
+    speed: 'Site speed as customers feel it',
+    speedCols: ['Measure', 'Result', 'Rating'],
+    lcp: 'Main content appears',
+    cls: 'Page stays stable while loading',
+    weight: 'Page size',
+    speedNote: 'Measured on a phone over a slow network, as many customers use it.',
+    plan: '2. Recommended action plan',
+    planNote: 'Ranked by impact on customers against the effort required.',
+    planCols: ['#', 'What to fix', 'Why it matters', 'Priority', 'Effort'],
+    quick: '3. Quick wins (under a day)',
+    issues: '4. Issues in detail',
+    impact: 'Business impact',
+    where: 'Where',
+    fix: 'Recommended fix',
+    priority: 'Priority',
+    analytics: '5. What you cannot measure today',
+    analyticsNote: 'Missing tracking that stops you measuring whether the journey succeeds. Suggested names are for the technical team.',
+    analyticsCols: ['Not measured today', 'Why it matters', 'Suggested name'],
+    unverified: 'Needs a manual check',
+    unverifiedNote: 'Aspects the automated review could not verify:',
+    method: 'How this report was produced',
+    methodText:
+      'Meyar visited the site the way a customer does, on mobile and desktop, and assessed it across seven fixed areas built on recognised international standards. Every issue in this report is based on what was actually observed on the site; the technical detail for each issue is in the appendix for the technical team.',
+    methodModel: ' An AI model then reviewed the results and wrote them in plain language, without adding anything that was not observed.',
+    appendix: 'Appendix: details for the technical team',
+    appendixNote: 'For developers and designers: the standard breached, where the issue is, the evidence it rests on, and an example fix where available.',
+    appCols: ['#', 'Issue and evidence', 'Standard', 'Location'],
+    noIssues: 'No issues in this area.',
+    notAssessedArea: 'This area was not assessed: not enough evidence.',
+    notAssessed: 'Not assessed',
+    general: 'The site overall',
+    step: 'Step',
+  },
+};
+
 export function renderReport(r) {
   const lang = r.meta.lang === 'en' ? 'en' : 'ar';
   const L = LABELS[lang];
-  const CL = CATEGORY_LABELS[lang];
+  const B = BIZ[lang];
+  const AL = AREA_LABELS[lang];
+  const AM = AREA_MEANING[lang];
   const bidi = lang === 'en' ? bidiEn : bidiAr;
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const date = formatDate(r.meta.created_at);
@@ -194,7 +280,12 @@ export function renderReport(r) {
   const overall = r.overall_score_out_of_100 != null ? r.overall_score_out_of_100 : r.score_out_of_5 != null ? Math.round(r.score_out_of_5 * 20) : null;
   const cs = r.category_scores || {};
   const url = (r.collected_evidence && r.collected_evidence.target_url) || '';
-  const stepLabel = (n) => (n === 0 ? L.general : ((r.meta.steps || []).find((x) => x.number === n) || {}).text || '');
+  // مكان المشكلة بلغة الرحلة: اسم الخطوة كما كتبها الفريق، لا مسار الكود
+  const stepName = (n) => ((r.meta.steps || []).find((x) => x.number === n) || {}).text || '';
+  const placeOf = (f) => {
+    const name = f.step > 0 ? stepName(f.step) : '';
+    return name ? `${B.step} ${f.step}: ${bidi(name)}` : B.general;
+  };
   const completion =
     r.completed === true && ['evidence_only', 'rules'].includes(r.meta.analysis_mode)
       ? L.stepsRan
@@ -205,68 +296,71 @@ export function renderReport(r) {
             ? L.stoppedAt(r.stopped_at_step)
             : L.notCompleted
           : L.undetermined;
-  const summaryText = r.meta.executive_summary || executiveSummary(r, lang);
+  const summaryText = executiveSummary(r, lang);
   const sevBadge = (s) => `<span class="sev sev-${esc(s)}">${esc(L.sev[s] || s)}</span>`;
+  const scoreCell = (x) =>
+    `<span dir="ltr" class="score score-${scoreTone(x)}">${x == null ? B.notAssessed : `${x} / 100`}</span>`;
 
-  const catRows = CATEGORIES.map((k) => {
+  const top = (r.priorities || []).map((i) => r.findings[i]).filter(Boolean);
+  const quick = (r.quick_wins || []).map((i) => r.findings[i]).filter(Boolean);
+  const firstActions = top.slice(0, 3);
+
+  const areaRows = CATEGORIES.map((k) => {
     const x = cs[k] || {};
     const n = r.findings.filter((f) => catOf(f) === k).length;
-    return `<tr><td><strong>${esc(CL[k])}</strong></td><td class="std">${esc(x.standard || '')}</td>
-      <td><span dir="ltr" class="score score-${scoreTone(x.score)}">${x.score == null ? L.notAssessed : `${x.score} / 100`}</span></td><td>${n}</td></tr>`;
+    return `<tr><td><strong>${esc(AL[k])}</strong></td><td class="muted">${esc(AM[k])}</td><td>${scoreCell(x.score)}</td><td>${n}</td></tr>`;
   }).join('');
 
   const m = r.metrics;
-  const sec = (v) => (v == null ? '—' : `${(v / 1000).toFixed(2)} s`);
-  const ms = (v) => (v == null ? '—' : `${v} ms`);
-  const mRow = (name, val, th, rating, note = '') =>
-    `<tr><td><strong>${name}</strong>${note ? `<div class="small muted">${esc(note)}</div>` : ''}</td><td class="ltr">${val}</td><td class="ltr">${th}</td><td>${rating ? `<span class="rate rate-${rating}">${L.rating[rating]}</span>` : '—'}</td></tr>`;
-  const metricsTable = m
-    ? `<h3>${L.cwv}</h3>
+  const sec = (v) => (v == null ? '—' : `${(v / 1000).toFixed(1)} s`);
+  const rate = (x) => (x ? `<span class="rate rate-${x}">${L.rating[x]}</span>` : '—');
+  const speed = m
+    ? `<h3>${B.speed}</h3>
   <table class="data">
-    <colgroup><col style="width:46mm"><col style="width:30mm"><col style="width:30mm"><col></colgroup>
-    <thead><tr>${L.cwvCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
+    <colgroup><col><col style="width:32mm"><col style="width:32mm"></colgroup>
+    <thead><tr>${B.speedCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
     <tbody>
-      ${mRow('LCP', sec(m.lcp.value), '≤ 2.5 s', m.lcp.rating)}
-      ${mRow('INP', '—', '≤ 200 ms', null, L.inpNote)}
-      ${mRow('CLS', m.cls.value == null ? '—' : m.cls.value, '≤ 0.1', m.cls.rating)}
-      ${mRow('TBT', ms(m.tbt.value), '≤ 200 ms', m.tbt.rating, L.tbtNote)}
-      ${mRow('FCP', sec(m.fcp.value), '≤ 1.8 s', m.fcp.rating)}
-      ${mRow('TTFB', ms(m.ttfb.value), '≤ 0.8 s', m.ttfb.rating)}
-      ${mRow(L.weight, `${(m.total_kb / 1024).toFixed(2)} MB`, '≤ 1.6 MB', m.total_kb > 1600 ? 'poor' : 'good', `JS ${m.js_kb} KB · CSS ${m.css_kb} KB · IMG ${m.img_kb} KB`)}
-      ${mRow(L.requests, m.requests, '—', null)}
+      <tr><td>${B.lcp}</td><td class="ltr">${sec(m.lcp.value)}</td><td>${rate(m.lcp.rating)}</td></tr>
+      <tr><td>${B.cls}</td><td class="ltr">${m.cls.value == null ? '—' : m.cls.value}</td><td>${rate(m.cls.rating)}</td></tr>
+      <tr><td>${B.weight}</td><td class="ltr">${(m.total_kb / 1024).toFixed(1)} MB</td><td>${rate(m.total_kb > 1600 ? 'poor' : 'good')}</td></tr>
     </tbody>
   </table>
-  <p class="small muted">${L.conditions}: <span class="ltr">${esc(m.conditions)}</span></p>`
+  <p class="small muted">${B.speedNote}</p>`
     : '';
 
-  // كل ملاحظة بطاقة كاملة العرض لا تنقسم بين صفحتين
-  const findingCard = (f) => `<div class="fcard sevb-${esc(f.severity)}">
+  // بطاقة مشكلة لفريق المنتج: ما المشكلة، أثرها، أين، والحل؛ بلا تفاصيل تقنية
+  const issueCard = (f) => `<div class="fcard sevb-${esc(f.severity)}">
       <div class="fc-head">
         <div class="fc-title">${bidi(f.title || f.impact || f.evidence)}</div>
         <div class="fc-meta">${sevBadge(f.severity)}<span class="small muted">${L.effort}: ${esc(L.eff[f.effort || 'medium'])}</span></div>
       </div>
       <table class="fc-kv">
-        <tr><th>${L.evidence}</th><td>${bidi(f.evidence)}</td></tr>
-        ${f.impact && f.title ? `<tr><th>${L.impactLbl}</th><td>${bidi(f.impact)}</td></tr>` : ''}
-        <tr><th>${L.cols[1]}</th><td class="std">${esc(f.standard || '—')}</td></tr>
-        <tr><th>${L.cols[2]}</th><td>${f.where ? `<span class="ltr">${esc(f.where)}</span>` : bidi(stepLabel(f.step))}</td></tr>
-        <tr class="fix"><th>${L.cols[4]}</th><td>${bidi(f.recommendation)}${f.code ? `<pre class="code">${esc(f.code)}</pre>` : ''}</td></tr>
-        <tr><th>${L.sourceLbl}</th><td class="small muted"><span class="ltr">${esc(f.evidence_source)}</span></td></tr>
+        ${f.impact && f.title ? `<tr><th>${B.impact}</th><td>${bidi(f.impact)}</td></tr>` : ''}
+        <tr><th>${B.where}</th><td>${placeOf(f)}</td></tr>
+        <tr class="fix"><th>${B.fix}</th><td>${bidi(f.recommendation)}</td></tr>
       </table>
     </div>`;
 
-  const catSections = CATEGORIES.map((k) => {
+  const areaSections = CATEGORIES.map((k) => {
     const x = cs[k] || {};
     const list = r.findings.filter((f) => catOf(f) === k);
-    const head = `<h3 class="cat-head">${esc(CL[k])} <span dir="ltr" class="score score-${scoreTone(x.score)}">${x.score == null ? L.notAssessed : `${x.score} / 100`}</span></h3>
-      ${x.standard ? `<p class="small muted std-line">${esc(x.standard)}</p>` : ''}`;
-    if (!list.length) return `<div class="cat-block"><div class="cat-top">${head}</div><p class="muted">${x.score == null ? L.catNotAssessed : L.noCatFindings}</p></div>`;
-    return `<div class="cat-block"><div class="cat-top">${head}</div>${list.map(findingCard).join('')}</div>`;
+    const head = `<h3 class="cat-head">${esc(AL[k])} ${scoreCell(x.score)}</h3><p class="small muted std-line">${esc(AM[k])}</p>`;
+    if (!list.length) return `<div class="cat-block"><div class="cat-top">${head}</div><p class="muted">${x.score == null ? B.notAssessedArea : B.noIssues}</p></div>`;
+    return `<div class="cat-block"><div class="cat-top">${head}</div>${list.map(issueCard).join('')}</div>`;
   }).join('');
 
-  const top = (r.priorities || []).map((i) => r.findings[i]).filter(Boolean);
-  const quick = (r.quick_wins || []).map((i) => r.findings[i]).filter(Boolean);
-  const cl = r.checklist || {};
+  // الملحق التقني: كل التفاصيل التي أُزيلت من متن التقرير
+  const techRows = r.findings
+    .map((f, i) => `<tr class="row-${esc(f.severity)}">
+      <td>${i + 1}</td>
+      <td><strong>${bidi(f.title || f.impact)}</strong>
+        <div class="small muted">${L.evidence}: ${bidi(f.evidence)}</div>
+        <div class="small muted">${L.sourceLbl}: <span class="ltr">${esc(f.evidence_source)}</span></div>
+        ${f.code ? `<pre class="code">${esc(f.code)}</pre>` : ''}</td>
+      <td class="std">${esc(f.standard || '—')}</td>
+      <td class="where">${f.where ? `<span class="ltr">${esc(f.where)}</span>` : '—'}</td>
+    </tr>`)
+    .join('');
 
   return `<!doctype html>
 <html lang="${lang}" dir="${dir}">
@@ -279,97 +373,114 @@ export function renderReport(r) {
 
 <div class="cover">
   ${LOGO}
-  <div class="kicker">${esc(L.kicker)}</div>
+  <div class="kicker">${esc(B.kicker)}</div>
   <h1>${bidi(r.product_name)}</h1>
   ${url ? `<div class="journey ltr">${esc(url)}</div>` : `<div class="journey">${L.journey}: ${bidi(r.journey)}</div>`}
   <div class="cover-score">
     ${ring(overall)}
-    <div><div class="big">${overall == null ? L.notScored : `${overall} / 100`}</div><div class="muted">${L.overall}</div></div>
+    <div><div class="big">${overall == null ? L.notScored : `${overall} / 100`}</div><div class="verdict">${esc(verdictOf(overall, lang))}</div><div class="muted">${L.overall}</div></div>
   </div>
   <table class="cover-cats">
-    ${CATEGORIES.map((k) => `<tr><td>${esc(CL[k])}</td><td class="num"><span dir="ltr" class="score score-${scoreTone((cs[k] || {}).score)}">${(cs[k] || {}).score == null ? L.notAssessed : cs[k].score}</span></td></tr>`).join('')}
+    ${CATEGORIES.map((k) => `<tr><td>${esc(AL[k])}</td><td class="num"><span dir="ltr" class="score score-${scoreTone((cs[k] || {}).score)}">${(cs[k] || {}).score == null ? B.notAssessed : cs[k].score}</span></td></tr>`).join('')}
   </table>
   <table class="meta">
     <tr><th>${L.date}</th><td><span class="ltr">${date}</span></td></tr>
     <tr><th>${L.status}</th><td>${esc(completion)}</td></tr>
   </table>
-  <p class="small muted standards">${esc(L.standards)}</p>
 </div>
 
 <section>
-  <h2>${L.summary}</h2>
+  <h2>${B.summary}</h2>
   <p class="lead">${bidi(summaryText)}</p>
-  <h3>${L.catScores}</h3>
+  ${
+    firstActions.length
+      ? `<div class="actions-box"><h3>${B.startWith}</h3><ol class="actions">${firstActions
+          .map((f) => `<li><strong>${bidi(f.title || f.impact)}</strong><div>${bidi(f.recommendation)}</div></li>`)
+          .join('')}</ol></div>`
+      : ''
+  }
+  <h3>${B.areas}</h3>
   <table class="data">
-    <colgroup><col style="width:38mm"><col><col style="width:26mm"><col style="width:20mm"></colgroup>
-    <thead><tr>${L.catCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
-    <tbody>${catRows}</tbody>
+    <colgroup><col style="width:38mm"><col><col style="width:24mm"><col style="width:18mm"></colgroup>
+    <thead><tr>${B.areaCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
+    <tbody>${areaRows}</tbody>
   </table>
-  <p class="sev-line">${L.sevCounts}: ${['critical', 'high', 'medium', 'low'].map((s) => `${sevBadge(s)} ${c[s]}`).join(' &nbsp;·&nbsp; ')}</p>
-  ${metricsTable}
+  <p class="sev-line">${B.byPriority}: ${['critical', 'high', 'medium', 'low'].map((s) => `${sevBadge(s)} ${c[s]}`).join(' &nbsp;·&nbsp; ')}</p>
+  ${speed}
 </section>
 
 <section class="new-page">
-  <h2>${L.findings}</h2>
-  ${catSections}
-  <p class="review-note">${L.recsNote}</p>
-</section>
-
-<section class="new-page">
-  <h2>${L.top10}</h2>
+  <h2>${B.plan}</h2>
+  <p class="small muted">${B.planNote}</p>
   ${
     top.length
       ? `<table class="data">
-    <colgroup><col style="width:8mm"><col><col style="width:32mm"><col style="width:20mm"><col style="width:22mm"></colgroup>
-    <thead><tr>${L.topCols.slice(0, 5).map((x) => `<th>${x}</th>`).join('')}</tr></thead>
-    <tbody>${top.map((f, i) => `<tr class="row-${esc(f.severity)}"><td>${i + 1}</td><td><strong>${bidi(f.title || f.impact)}</strong>${f.standard ? `<div class="std">${esc(f.standard)}</div>` : ''}</td><td>${esc(CL[catOf(f)])}</td><td>${sevBadge(f.severity)}</td><td>${esc(L.eff[f.effort || 'medium'])}</td></tr>`).join('')}</tbody>
+    <colgroup><col style="width:8mm"><col style="width:58mm"><col><col style="width:20mm"><col style="width:22mm"></colgroup>
+    <thead><tr>${B.planCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
+    <tbody>${top.map((f, i) => `<tr class="row-${esc(f.severity)}"><td>${i + 1}</td><td><strong>${bidi(f.title || f.impact)}</strong></td><td>${bidi(f.impact || '')}</td><td>${sevBadge(f.severity)}</td><td>${esc(L.eff[f.effort || 'medium'])}</td></tr>`).join('')}</tbody>
   </table>`
       : `<p class="muted">${L.none}</p>`
   }
 </section>
 
 <section>
-  <h2>${L.quick}</h2>
+  <h2>${B.quick}</h2>
   ${
     quick.length
       ? quick
           .map((f, i) => `<div class="qcard"><div class="q-num">${i + 1}</div><div class="q-body">
             <div class="fc-title">${bidi(f.title || f.impact)} ${sevBadge(f.severity)}</div>
-            <div class="small muted">${esc(CL[catOf(f)])}${f.standard ? ` · <span class="ltr">${esc(f.standard)}</span>` : ''}</div>
-            <div class="q-fix">${bidi(f.recommendation)}</div>${f.code ? `<pre class="code">${esc(f.code)}</pre>` : ''}</div></div>`)
+            <div class="small muted">${esc(AL[catOf(f)])}</div>
+            <div class="q-fix">${bidi(f.recommendation)}</div></div></div>`)
           .join('')
       : `<p class="muted">${L.none}</p>`
   }
 </section>
 
+<section class="new-page">
+  <h2>${B.issues}</h2>
+  ${areaSections}
+  <p class="review-note">${L.recsNote}</p>
+</section>
+
 ${
   r.missing_analytics_events.length
-    ? `<section><h2>${L.eventsTitle}</h2>
+    ? `<section><h2>${B.analytics}</h2>
+  <p class="small muted">${B.analyticsNote}</p>
   <table class="data">
-    <colgroup><col style="width:40mm"><col style="width:55mm"><col></colgroup>
-    <thead><tr>${L.eventsCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
-    <tbody>${r.missing_analytics_events.map((e) => `<tr><td class="ltr code-cell">${esc(e.event_name)}</td><td>${bidi(e.when)}</td><td>${bidi(e.why)}</td></tr>`).join('')}</tbody>
+    <colgroup><col style="width:58mm"><col><col style="width:38mm"></colgroup>
+    <thead><tr>${B.analyticsCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
+    <tbody>${r.missing_analytics_events.map((e) => `<tr><td>${bidi(e.when)}</td><td>${bidi(e.why)}</td><td class="ltr code-cell small">${esc(e.event_name)}</td></tr>`).join('')}</tbody>
   </table></section>`
     : ''
 }
 
-<section class="new-page">
-  <h2>${L.checklist}</h2>
-  <table class="data">
-    <colgroup><col style="width:32mm"><col><col style="width:52mm"></colgroup>
-    <thead><tr>${L.clCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
-    <tbody>${CATEGORIES.filter((k) => cl[k]).map((k) => cl[k].map(([item, tool], i) => `<tr><td>${i === 0 ? `<strong>${esc(CL[k])}</strong>` : ''}</td><td><span class="box"></span> ${bidi(item)}</td><td class="ltr small">${esc(tool)}</td></tr>`).join('')).join('')}</tbody>
-  </table>
-  ${r.insufficient_evidence.length ? `<h3>${L.unverified}</h3><ul class="plain">${r.insufficient_evidence.map((x) => `<li>${bidi(x)}</li>`).join('')}</ul>` : ''}
-</section>
+${
+  r.insufficient_evidence.length
+    ? `<section class="keep"><h2>${B.unverified}</h2><p class="small muted">${B.unverifiedNote}</p><ul class="plain">${r.insufficient_evidence.map((x) => `<li>${bidi(x)}</li>`).join('')}</ul></section>`
+    : ''
+}
 
 <section class="keep">
-  <h2>${L.method}</h2>
+  <h2>${B.method}</h2>
   <div class="method-box">
-    <p>${L.methodText}${r.meta.analysis_mode === 'model' ? L.methodModel : ''}</p>
-    ${r.meta.scoring ? `<p><strong>${L.scoring}:</strong> ${esc(r.meta.scoring.method)}</p>` : ''}
+    <p>${B.methodText}${r.meta.analysis_mode === 'model' ? B.methodModel : ''}</p>
   </div>
 </section>
+
+${
+  r.findings.length
+    ? `<section class="new-page appendix">
+  <h2>${B.appendix}</h2>
+  <p class="small muted">${B.appendixNote}</p>
+  <table class="data">
+    <colgroup><col style="width:7mm"><col><col style="width:40mm"><col style="width:32mm"></colgroup>
+    <thead><tr>${B.appCols.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
+    <tbody>${techRows}</tbody>
+  </table>
+</section>`
+    : ''
+}
 
 </body>
 </html>`;

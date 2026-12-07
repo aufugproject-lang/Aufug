@@ -216,3 +216,13 @@ table.fc-kv td.std { font-size: 8.4pt; }
 h2, h3, .cat-head { break-after: avoid; page-break-after: avoid; }
 table.data tr, table.data td { break-inside: avoid; page-break-inside: avoid; }
 p, li { orphans: 3; widows: 3; }
+
+/* ===== تقرير فريق المنتج ===== */
+.cover .verdict { font-size: 13pt; font-weight: 700; color: #1E3A8A; margin-top: 1mm; }
+.actions-box { background: #EEFAFA; border: 0.6pt solid #BFE9EA; border-radius: 2.5mm; padding: 4mm 5mm 2mm; margin: 4mm 0 6mm; break-inside: avoid; page-break-inside: avoid; }
+.actions-box h3 { margin-top: 0; color: #0E1836; }
+ol.actions { margin: 0; padding-inline-start: 6mm; }
+ol.actions li { margin-bottom: 3mm; break-inside: avoid; }
+ol.actions li div { font-size: 9.5pt; color: #2A3A63; }
+section.appendix table.data { font-size: 8pt; }
+section.appendix h2 { color: #5B6787; border-bottom-color: #8592AE; }
